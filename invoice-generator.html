@@ -206,8 +206,12 @@ window.KIRU_CONFIG = {
   .imp .contact svg{width:18px;height:18px;flex:none}
   .imp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
-  @page{size:A4;margin:10mm}
+  /* the contact footer is pinned to the bottom of every printed page (extra bottom page margin makes room for it) */
+  @page{size:A4;margin:10mm 10mm 24mm}
   @media print{
+    .imp .contact{position:fixed;left:46px;right:46px;bottom:-20mm;margin-top:0;background:#fff}
+    .imp .contact .row{margin-top:10px}
+    .paper.imp{padding-bottom:0!important}
     body{background:#fff!important;background-image:none!important}
     .wrap{max-width:none;padding:0;margin:0}
     header,.viewtabs,.controls,#syncBanner,#historyView,.modalbg{display:none!important}
