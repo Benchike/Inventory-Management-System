@@ -207,15 +207,12 @@ window.KIRU_CONFIG = {
   .imp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
   /* the contact footer is pinned to the bottom of every printed page:
-     .contact is position:fixed (repeats on each page) and .pgspace is a repeating table-footer that keeps content clear of it */
-  .imp .pgspace{display:none}
+     .contact is position:fixed (repeats on each page); the paper keeps bottom padding on every page (box-decoration-break:clone) so content stays clear of it */
   @page{size:A4;margin:10mm}
   @media print{
     .imp .contact{position:fixed;left:46px;right:46px;bottom:0;margin-top:0;background:#fff}
     .imp .contact .row{margin-top:10px}
-    .paper.imp{display:table!important;padding-bottom:0!important}
-    .imp .pgspace{display:table-footer-group}
-    .imp .pgspace::before{content:"";display:block;height:18mm}
+    .paper.imp{padding-bottom:18mm!important;box-decoration-break:clone;-webkit-box-decoration-break:clone}
     body{background:#fff!important;background-image:none!important}
     .wrap{max-width:none;padding:0;margin:0}
     header,.viewtabs,.controls,#syncBanner,#historyView,.modalbg{display:none!important}
@@ -496,7 +493,6 @@ window.KIRU_CONFIG = {
             <span><svg viewBox="0 0 24 24" fill="none" stroke="#00a4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>44 Bourdillon Road, Ikoyi, Lagos</span>
           </div>
         </div>
-        <div class="pgspace"></div>
       </div>
     </div>
   </div>
