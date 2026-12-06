@@ -84,7 +84,8 @@ window.KIRU_CONFIG = {
   .autonote{font-size:.68rem;color:var(--muted);margin-bottom:10px;font-weight:600}
 
   .expgrid{display:grid;grid-template-columns:1fr 104px 30px;gap:6px;align-items:center;margin-bottom:6px}
-  .expgrid.cat{grid-template-columns:130px 1fr 64px 104px 30px}
+  .expgrid.cat{grid-template-columns:130px 1fr 64px 84px 104px 30px}
+  .expgrid .uomlock{opacity:.7;cursor:not-allowed}
   .expgrid.labour{grid-template-columns:1fr 140px 30px}
   .exphead{font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin-bottom:6px}
   .expgrid input,.expgrid select{padding:8px 8px;font-size:.8rem}
@@ -278,7 +279,7 @@ function setSyncBanner(msg,ok){
 
 const USE_CASES=["Business","Home","Both"];
 // the database may not have been migrated yet (add_project_manager.sql): these switch the new features off until it has
-let USE_READY=false, INV_READY=false, EMAIL_READY=false;
+let USE_READY=false, INV_READY=false, EMAIL_READY=false, UOM_READY=false;
 const STOCK_DEDUCT=false;   // false = equipment lines don't take from (or check) inventory stock — suspended pending the stock recount
 
 let sites=[], complaints=[], maintenance=[], expenses=[], deposits=[], inventory=[];
@@ -633,9 +634,18 @@ function renderFinanceTab(s){
       <div class="dcell"><input type="text" data-xf="description" value="${esc(e.description)}" ${INV_READY&&e.category==="Equipment"?'list="invList" placeholder="Search inventory, or type a description"':'placeholder="Description"'}>
         ${e.item_id&&invById(e.item_id)?`<div class="invnote">${invNote(e)}</div>`:''}</div>
       <input type="text" data-xf="qty" value="${esc(e.qty!=null?e.qty:'')}" placeholder="1 / Lot">
+      ${uomCellHTML(e)}
       <input type="text" inputmode="numeric" class="num" data-xf="unit_cost" value="${e.unit_cost?Number(e.unit_cost).toLocaleString('en-US'):''}" placeholder="0">
       ${isAdmin()?`<button class="xdel" type="button" data-delx="${e.id}">✕</button>`:'<span></span>'}
     </div>`;
+  // Unit of measure: equipment lines only. Taken from the stock item when one is picked (locked), typed by hand otherwise.
+  function uomCellHTML(e){
+    if(e.category!=="Equipment") return '<span></span>';
+    if(!UOM_READY) return '<span title="Run add_project_expense_uom.sql in Supabase to turn this on" style="font-size:.66rem;color:#b06a12;font-weight:600">—</span>';
+    const it=e.item_id&&invById(e.item_id);
+    if(it) return `<input type="text" class="uomlock" value="${esc(it.unit||"Unit")}" readonly title="From the inventory item">`;
+    return `<input type="text" data-xf="uom" value="${esc(e.uom||'')}" placeholder="e.g. pcs, m">`;
+  }
   const labourRowHTML=e=>`<div class="expgrid labour" data-xid="${e.id}">
       <input type="text" data-xf="description" value="${esc(e.description)}" placeholder="Staff name">
       <input type="text" inputmode="numeric" class="num" data-xf="unit_cost" value="${e.unit_cost?Number(e.unit_cost).toLocaleString('en-US'):''}" placeholder="Amount paid">
@@ -676,9 +686,9 @@ function renderFinanceTab(s){
     <div class="autonote">Saves automatically as you type</div>
     <div class="mb" style="max-width:220px"><span class="lab">Date <small>(applied to items added below)</small></span><input type="date" id="mainExpDate" value="${mainExpDate}"></div>
     ${INV_READY?`<datalist id="invList">${inventory.map(i=>`<option value="${esc(invLabel(i))}"></option>`).join("")}</datalist>
-      <div class="autonote">Equipment: start typing to pick an item from inventory — the quantity you enter is taken off stock automatically.</div>`
+      <div class="autonote">Equipment: start typing to pick an item from inventory — its unit of measure fills in automatically${STOCK_DEDUCT?" and the quantity you enter is taken off stock":""}. Not in inventory? Type the description and unit yourself.</div>`
       :`<div class="autonote" style="color:#b06a12">Inventory linking is off — run add_project_manager.sql in Supabase to turn it on.</div>`}
-    <div class="expgrid cat exphead"><span>Category</span><span>Description</span><span>Qty</span><span>Unit cost</span><span></span></div>
+    <div class="expgrid cat exphead"><span>Category</span><span>Description</span><span>Qty</span><span>Unit</span><span>Unit cost</span><span></span></div>
     <div id="mainExpRows">${mainRows||'<div class="histempty">No items logged yet</div>'}</div>
     <button class="addbtn" id="addMainExpBtn" type="button">+ Add item</button>
 
@@ -709,7 +719,7 @@ function renderFinanceTab(s){
           rec.description=ev.target.value;
           const hit=(INV_READY&&rec.category==="Equipment")?matchInv(ev.target.value):null;
           if(hit){                                   // picked an inventory item from the list
-            rec.item_id=hit.id; rec.description=hit.name; rec.unit_cost=Number(hit.cost)||0;
+            rec.item_id=hit.id; rec.description=hit.name; rec.unit_cost=Number(hit.cost)||0; rec.uom=hit.unit||"Unit";
             if(!rec.qty||isLotQty(rec.qty)) rec.qty="1";
             queueExpenseSave(rec); renderFinanceTab(s); return;
           }
@@ -717,6 +727,9 @@ function renderFinanceTab(s){
           if(cur && rec.description!==cur.name){     // text edited by hand: no longer the inventory item
             rec.item_id=null;
             const note=row.querySelector(".invnote"); if(note) note.remove();
+            const lock=row.querySelector(".uomlock");  // unit becomes editable again (keeps the item's unit as a start)
+            if(lock){ lock.outerHTML=uomCellHTML(rec); const u=row.querySelector('[data-xf="uom"]');
+              if(u) u.addEventListener("input",ev2=>{ rec.uom=ev2.target.value; queueExpenseSave(rec); }); }
           }
         }
         else rec[f]=ev.target.value;
@@ -806,6 +819,10 @@ async function saveExpenseNow(e){
   }
   const row={expense_date:e.expense_date||today(), category:e.category||"Equipment", description:e.description||"",
     qty, unit_cost:unit, amount};
+  if(UOM_READY){
+    const it=e.category==="Equipment" && e.item_id && invById(e.item_id);
+    row.uom=e.category!=="Equipment" ? "" : it ? (it.unit||"Unit") : (e.uom||"").trim();
+  }
 
   // Stock deduction is SUSPENDED while the company inventory is being recounted:
   // equipment lines save as entered and keep their link to the inventory item, but no stock is taken or checked.
@@ -1032,6 +1049,7 @@ async function initApp(){
   // is the database migrated (add_project_manager.sql)? If not, the new features stay off instead of breaking saves
   USE_READY=!(await SB.from("project_sites").select("system_use_case").limit(1)).error;
   EMAIL_READY=!(await SB.from("project_sites").select("client_email").limit(1)).error;
+  UOM_READY=!(await SB.from("project_site_expenses").select("uom").limit(1)).error;
   INV_READY=!(await SB.from("project_site_expenses").select("item_id,inv_qty").limit(1)).error;
   if(!USE_READY||!INV_READY) setSyncBanner("Some new Project Manager features (system use case, inventory linking) are switched off until an admin runs add_project_manager.sql in Supabase.", false);
   await pull();

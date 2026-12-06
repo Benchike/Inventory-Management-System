@@ -1726,3 +1726,9 @@ create trigger trg_release_project_expense_stock
 -- (same as add_project_client_email.sql)
 -- ============================================================
 alter table public.project_sites add column if not exists client_email text not null default '';
+
+-- ============================================================
+-- PROJECT MANAGER: unit of measure on Equipment expense lines (Finance tab)
+-- (same as add_project_expense_uom.sql)
+-- ============================================================
+alter table public.project_site_expenses add column if not exists uom text not null default '';
