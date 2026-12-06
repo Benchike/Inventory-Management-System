@@ -84,7 +84,8 @@ window.KIRU_CONFIG = {
   .autonote{font-size:.68rem;color:var(--muted);margin-bottom:10px;font-weight:600}
 
   .expgrid{display:grid;grid-template-columns:1fr 104px 30px;gap:6px;align-items:center;margin-bottom:6px}
-  .expgrid.cat{grid-template-columns:130px 1fr 64px 84px 104px 30px}
+  .expgrid.cat{grid-template-columns:130px 1fr 64px 84px 104px 112px 30px}
+  .expgrid .ltot{text-align:right;font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .expgrid .uomlock{opacity:.7;cursor:not-allowed}
   .expgrid.labour{grid-template-columns:1fr 140px 30px}
   .exphead{font-size:.62rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin-bottom:6px}
@@ -618,15 +619,6 @@ function renderFinanceTab(s){
   const dep=deposits.filter(d=>d.site_id===s.id).slice().sort((a,b)=>(b.deposit_date||"").localeCompare(a.deposit_date||""));
   const maint=maintenance.filter(m=>m.site_id===s.id);
 
-  const catTotal=cat=>exp.filter(e=>e.category===cat).reduce((sum,e)=>sum+Number(e.amount||0),0);
-  const equipTotal=catTotal("Equipment"), logisticsTotal=catTotal("Logistics"), labourTotal=catTotal("Installer Labour"), miscTotal=catTotal("Miscellaneous");
-  const maintTotal=maint.reduce((sum,m)=>sum+Number(m.cost||0),0);
-  const expenseTotal=equipTotal+logisticsTotal+labourTotal+miscTotal+maintTotal;
-  const depositTotal=dep.reduce((sum,d)=>sum+Number(d.amount||0),0);
-  const projectCost=Number(s.project_cost||0);
-  const netMargin=projectCost-expenseTotal;
-  const marginPct=projectCost>0?(netMargin/projectCost*100):0;
-  const balanceDue=projectCost-depositTotal;
 
   const invNote=e=>{ const it=invById(e.item_id); if(it&&!STOCK_DEDUCT) return `📦 From inventory`; return it?`📦 From inventory · <span data-stock="${it.id}">${Number(it.qty||0)}</span> ${esc(it.unit||"Unit")} left in stock`:""; };
   const mainRowHTML=e=>`<div class="expgrid cat" data-xid="${e.id}">
@@ -636,6 +628,7 @@ function renderFinanceTab(s){
       <input type="text" data-xf="qty" value="${esc(e.qty!=null?e.qty:'')}" placeholder="1 / Lot">
       ${uomCellHTML(e)}
       <input type="text" inputmode="numeric" class="num" data-xf="unit_cost" value="${e.unit_cost?Number(e.unit_cost).toLocaleString('en-US'):''}" placeholder="0">
+      <div class="ltot" data-ltot="${e.id}">${ngn.format(lineAmount(e))}</div>
       ${isAdmin()?`<button class="xdel" type="button" data-delx="${e.id}">✕</button>`:'<span></span>'}
     </div>`;
   // Unit of measure: equipment lines only. Taken from the stock item when one is picked (locked), typed by hand otherwise.
@@ -669,18 +662,7 @@ function renderFinanceTab(s){
     </tr>`).join("");
 
   $("siteModalBody").innerHTML=`
-    <div class="kpis" style="margin-bottom:16px">
-      <div class="kpi"><div class="l">Total expenses</div><div class="v">${ngn.format(expenseTotal)}</div></div>
-      <div class="kpi"><div class="l">Total deposits</div><div class="v">${ngn.format(depositTotal)}</div></div>
-      <div class="kpi"><div class="l">Net margin</div><div class="v" style="color:${netMargin<0?'#ff6b6b':'inherit'}">${ngn.format(netMargin)}</div></div>
-      <div class="kpi"><div class="l">Margin % of project cost</div><div class="v" style="color:${marginPct<0?'#ff6b6b':'inherit'}">${projectCost>0?marginPct.toFixed(1)+'%':'—'}</div></div>
-    </div>
-    <div style="font-size:.78rem;color:var(--muted);margin-bottom:18px;line-height:1.7">
-      Project cost: <b style="color:var(--text)">${ngn.format(projectCost)}</b>
-      &nbsp;·&nbsp; Equipment ${ngn.format(equipTotal)} · Logistics ${ngn.format(logisticsTotal)} · Labour ${ngn.format(labourTotal)} · Misc ${ngn.format(miscTotal)} · Maintenance ${ngn.format(maintTotal)}
-      &nbsp;·&nbsp; Balance due from customer: <b style="color:var(--text)">${ngn.format(balanceDue)}</b>
-      ${projectCost<=0?'<div style="margin-top:4px;color:#b06a12">Set a project cost on the Overview tab to calculate margin %.</div>':''}
-    </div>
+    <div id="finTotals">${financeTotalsHTML(s)}</div>
 
     <h2>Equipment, Logistics &amp; Miscellaneous</h2>
     <div class="autonote">Saves automatically as you type</div>
@@ -688,7 +670,7 @@ function renderFinanceTab(s){
     ${INV_READY?`<datalist id="invList">${inventory.map(i=>`<option value="${esc(invLabel(i))}"></option>`).join("")}</datalist>
       <div class="autonote">Equipment: start typing to pick an item from inventory — its unit of measure fills in automatically${STOCK_DEDUCT?" and the quantity you enter is taken off stock":""}. Not in inventory? Type the description and unit yourself.</div>`
       :`<div class="autonote" style="color:#b06a12">Inventory linking is off — run add_project_manager.sql in Supabase to turn it on.</div>`}
-    <div class="expgrid cat exphead"><span>Category</span><span>Description</span><span>Qty</span><span>Unit</span><span>Unit cost</span><span></span></div>
+    <div class="expgrid cat exphead"><span>Category</span><span>Description</span><span>Qty</span><span>Unit</span><span>Unit cost</span><span style="text-align:right">Total</span><span></span></div>
     <div id="mainExpRows">${mainRows||'<div class="histempty">No items logged yet</div>'}</div>
     <button class="addbtn" id="addMainExpBtn" type="button">+ Add item</button>
 
@@ -734,6 +716,7 @@ function renderFinanceTab(s){
         }
         else rec[f]=ev.target.value;
         queueExpenseSave(rec);
+        refreshFinanceTotals(s, rec);
         if(f==="category"){ if(rec.category!=="Equipment") rec.item_id=null; renderFinanceTab(s); }
       }));
     });
@@ -806,17 +789,51 @@ function queueExpenseSave(e){
   expenseSaveTimers[e.id]=setTimeout(()=>saveExpenseNow(e),700);
 }
 function isLotQty(v){ return typeof v==="string" && v.trim().toLowerCase()==="lot"; }
+// quantity as saved ("1" when left empty) and the line total = qty × unit cost ("Lot" = unit cost once)
+function lineQty(e){
+  if(e.category==="Installer Labour") return "1";
+  const raw=(e.qty===undefined||e.qty===null)?"":e.qty.toString().trim();
+  return raw===""?"1":raw;
+}
+function lineAmount(e){
+  const unit=Number(e.unit_cost)||0;
+  if(e.category==="Installer Labour") return unit;
+  const q=lineQty(e);
+  return isLotQty(q)?unit:(parseFloat(q.replace(/,/g,""))||0)*unit;
+}
+// the totals strip at the top of the Finance tab, worked out from what is on screen (not only what has saved)
+function financeTotalsHTML(s){
+  const exp=expenses.filter(e=>e.site_id===s.id);
+  const catTotal=cat=>exp.filter(e=>e.category===cat).reduce((sum,e)=>sum+lineAmount(e),0);
+  const equipTotal=catTotal("Equipment"), logisticsTotal=catTotal("Logistics"), labourTotal=catTotal("Installer Labour"), miscTotal=catTotal("Miscellaneous");
+  const maintTotal=maintenance.filter(m=>m.site_id===s.id).reduce((sum,m)=>sum+Number(m.cost||0),0);
+  const expenseTotal=equipTotal+logisticsTotal+labourTotal+miscTotal+maintTotal;
+  const depositTotal=deposits.filter(d=>d.site_id===s.id).reduce((sum,d)=>sum+Number(d.amount||0),0);
+  const projectCost=Number(s.project_cost||0);
+  const netMargin=projectCost-expenseTotal;
+  const marginPct=projectCost>0?(netMargin/projectCost*100):0;
+  const balanceDue=projectCost-depositTotal;
+  return `<div class="kpis" style="margin-bottom:16px">
+      <div class="kpi"><div class="l">Total expenses</div><div class="v">${ngn.format(expenseTotal)}</div></div>
+      <div class="kpi"><div class="l">Total deposits</div><div class="v">${ngn.format(depositTotal)}</div></div>
+      <div class="kpi"><div class="l">Net margin</div><div class="v" style="color:${netMargin<0?'#ff6b6b':'inherit'}">${ngn.format(netMargin)}</div></div>
+      <div class="kpi"><div class="l">Margin % of project cost</div><div class="v" style="color:${marginPct<0?'#ff6b6b':'inherit'}">${projectCost>0?marginPct.toFixed(1)+'%':'—'}</div></div>
+    </div>
+    <div style="font-size:.78rem;color:var(--muted);margin-bottom:18px;line-height:1.7">
+      Project cost: <b style="color:var(--text)">${ngn.format(projectCost)}</b>
+      &nbsp;·&nbsp; Equipment ${ngn.format(equipTotal)} · Logistics ${ngn.format(logisticsTotal)} · Labour ${ngn.format(labourTotal)} · Misc ${ngn.format(miscTotal)} · Maintenance ${ngn.format(maintTotal)}
+      &nbsp;·&nbsp; Balance due from customer: <b style="color:var(--text)">${ngn.format(balanceDue)}</b>
+      ${projectCost<=0?'<div style="margin-top:4px;color:#b06a12">Set a project cost on the Overview tab to calculate margin %.</div>':''}
+    </div>`;
+}
+// update the totals and the line's own total without redrawing the form (keeps the cursor where it is)
+function refreshFinanceTotals(s, rec){
+  const box=$("finTotals"); if(box) box.innerHTML=financeTotalsHTML(s);
+  if(rec){ const lt=document.querySelector(`[data-ltot="${rec.id}"]`); if(lt) lt.textContent=ngn.format(lineAmount(rec)); }
+}
 async function saveExpenseNow(e){
   const unit=Number(e.unit_cost)||0;
-  let qty, amount;
-  if(e.category==="Installer Labour"){
-    qty="1"; amount=unit;
-  } else {
-    const lot=isLotQty(e.qty);
-    const qtyRaw=(e.qty===undefined||e.qty===null)?"":e.qty.toString().trim();
-    qty=qtyRaw===""?"1":qtyRaw;
-    amount=lot?unit:(parseFloat(qty)||0)*unit;
-  }
+  const qty=lineQty(e), amount=lineAmount(e);
   const row={expense_date:e.expense_date||today(), category:e.category||"Equipment", description:e.description||"",
     qty, unit_cost:unit, amount};
   if(UOM_READY){
@@ -855,9 +872,14 @@ async function saveExpenseNow(e){
   }
 
   const {error}=await SB.from("project_site_expenses").update(row).eq("id",e.id);
-  if(error){ console.error("expense save error",error); return; }
+  if(error){
+    console.error("expense save error",error);
+    alert("Could not save this expense line: "+error.message);
+    return;
+  }
   Object.assign(e,row);
   refreshStockNotes();
+  const s=sites.find(x=>x.id===e.site_id); if(s && activeTab==="finance" && currentSiteId===s.id) refreshFinanceTotals(s, e);
 }
 function renderIfOpen(){ const s=sites.find(x=>x.id===currentSiteId); if(s&&activeTab==="finance") renderFinanceTab(s); }
 // update the "left in stock" figures on screen without redrawing (and stealing focus from) the form
