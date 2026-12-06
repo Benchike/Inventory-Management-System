@@ -279,10 +279,11 @@ function setSyncBanner(msg,ok){
 const USE_CASES=["Business","Home","Both"];
 // the database may not have been migrated yet (add_project_manager.sql): these switch the new features off until it has
 let USE_READY=false, INV_READY=false;
+const STOCK_DEDUCT=false;   // false = equipment lines don't take from (or check) inventory stock — suspended pending the stock recount
 
 let sites=[], complaints=[], maintenance=[], expenses=[], deposits=[], inventory=[];
 const invById=id=>id?inventory.find(i=>i.id===id):null;
-const invLabel=i=>`${i.name}${i.sku?" · "+i.sku:""}  (${Number(i.qty||0)} ${i.unit||"Unit"} in stock)`;
+const invLabel=i=>`${i.name}${i.sku?" · "+i.sku:""}`+(STOCK_DEDUCT?`  (${Number(i.qty||0)} ${i.unit||"Unit"} in stock)`:"");
 function matchInv(text){
   const t=(text||"").trim(); if(!t) return null;
   return inventory.find(i=>invLabel(i)===t) || null;
@@ -622,7 +623,7 @@ function renderFinanceTab(s){
   const marginPct=projectCost>0?(netMargin/projectCost*100):0;
   const balanceDue=projectCost-depositTotal;
 
-  const invNote=e=>{ const it=invById(e.item_id); return it?`📦 From inventory · <span data-stock="${it.id}">${Number(it.qty||0)}</span> ${esc(it.unit||"Unit")} left in stock`:""; };
+  const invNote=e=>{ const it=invById(e.item_id); if(it&&!STOCK_DEDUCT) return `📦 From inventory`; return it?`📦 From inventory · <span data-stock="${it.id}">${Number(it.qty||0)}</span> ${esc(it.unit||"Unit")} left in stock`:""; };
   const mainRowHTML=e=>`<div class="expgrid cat" data-xid="${e.id}">
       <select data-xf="category">${MAIN_EXP_CATS.map(c=>`<option ${e.category===c?'selected':''}>${c}</option>`).join("")}</select>
       <div class="dcell"><input type="text" data-xf="description" value="${esc(e.description)}" ${INV_READY&&e.category==="Equipment"?'list="invList" placeholder="Search inventory, or type a description"':'placeholder="Description"'}>
@@ -802,8 +803,14 @@ async function saveExpenseNow(e){
   const row={expense_date:e.expense_date||today(), category:e.category||"Equipment", description:e.description||"",
     qty, unit_cost:unit, amount};
 
+  // Stock deduction is SUSPENDED while the company inventory is being recounted:
+  // equipment lines save as entered and keep their link to the inventory item, but no stock is taken or checked.
+  // Set back to true to resume taking stock (and the "Not enough stock" check).
+  if(INV_READY && !STOCK_DEDUCT){
+    row.item_id=(e.category==="Equipment" && e.item_id) ? e.item_id : null;
+  }
   // Inventory: whatever this line takes from stock is settled first, in one database step.
-  if(INV_READY){
+  if(INV_READY && STOCK_DEDUCT){
     const linked=e.category==="Equipment" && e.item_id && invById(e.item_id);
     const itemId=linked?e.item_id:null;
     let want=0;
