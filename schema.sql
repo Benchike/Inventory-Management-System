@@ -1720,3 +1720,9 @@ drop trigger if exists trg_release_project_expense_stock on public.project_site_
 create trigger trg_release_project_expense_stock
   before delete on public.project_site_expenses
   for each row execute function public.release_project_expense_stock();
+
+-- ============================================================
+-- PROJECT MANAGER: client email on each project (Overview tab)
+-- (same as add_project_client_email.sql)
+-- ============================================================
+alter table public.project_sites add column if not exists client_email text not null default '';

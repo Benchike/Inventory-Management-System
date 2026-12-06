@@ -278,7 +278,7 @@ function setSyncBanner(msg,ok){
 
 const USE_CASES=["Business","Home","Both"];
 // the database may not have been migrated yet (add_project_manager.sql): these switch the new features off until it has
-let USE_READY=false, INV_READY=false;
+let USE_READY=false, INV_READY=false, EMAIL_READY=false;
 const STOCK_DEDUCT=false;   // false = equipment lines don't take from (or check) inventory stock — suspended pending the stock recount
 
 let sites=[], complaints=[], maintenance=[], expenses=[], deposits=[], inventory=[];
@@ -301,7 +301,7 @@ function matchesSiteFilters(s){
   if(use && s.system_use_case!==use) return false;
   if(st && s.state_region!==st) return false;
   if(q){
-    const hay=[s.shop_location,s.contact_person,s.state_region,s.phone_number,s.site_no,s.system_use_case].filter(Boolean).join(" ").toLowerCase();
+    const hay=[s.shop_location,s.contact_person,s.state_region,s.phone_number,s.client_email,s.site_no,s.system_use_case].filter(Boolean).join(" ").toLowerCase();
     if(!hay.includes(q)) return false;
   }
   return true;
@@ -366,7 +366,7 @@ function openSiteModal(id){
 async function closeSiteModal(){
   await cleanupBlankDrafts();
   const s=sites.find(x=>x.id===currentSiteId);
-  if(s && !s.shop_location && !s.contact_person && !s.phone_number && !Number(s.project_cost) &&
+  if(s && !s.shop_location && !s.contact_person && !s.phone_number && !s.client_email && !Number(s.project_cost) &&
      !s.media_link &&
      !complaints.some(c=>c.site_id===s.id) && !maintenance.some(m=>m.site_id===s.id) &&
      !expenses.some(e=>e.site_id===s.id) && !deposits.some(d=>d.site_id===s.id)){
@@ -426,6 +426,7 @@ async function saveSiteNow(s){
     media_link:s.media_link||"", notes:s.notes||"",
     project_cost:Number(s.project_cost)||0};
   if(USE_READY) row.system_use_case=s.system_use_case||"";
+  if(EMAIL_READY) row.client_email=(s.client_email||"").trim();
   const {error}=await SB.from("project_sites").update(row).eq("id",s.id);
   if(error) console.error("site save error",error);
   renderAll();
@@ -435,8 +436,11 @@ function renderOverviewTab(s){
     <div class="autonote">Saves automatically as you type</div>
     <div class="row2 mb"><div><span class="lab">Site address</span><input data-f="shop_location" value="${esc(s.shop_location)}"></div>
       <div><span class="lab">State / Region</span><input data-f="state_region" value="${esc(s.state_region)}"></div></div>
-    <div class="row2 mb"><div><span class="lab">Client name</span><input data-f="contact_person" value="${esc(s.contact_person)}"></div>
-      <div><span class="lab">Phone number</span><input data-f="phone_number" value="${esc(s.phone_number)}"></div></div>
+    <div class="mb"><span class="lab">Client name</span><input data-f="contact_person" value="${esc(s.contact_person)}"></div>
+    <div class="row2 mb"><div><span class="lab">Phone number</span><input data-f="phone_number" value="${esc(s.phone_number)}"></div>
+      <div><span class="lab">Client email</span>${EMAIL_READY
+        ?`<input type="email" data-f="client_email" value="${esc(s.client_email)}" placeholder="name@example.com">`
+        :`<div style="font-size:.72rem;color:#b06a12;font-weight:600;padding-top:6px">Run add_project_client_email.sql in Supabase to turn this on.</div>`}</div></div>
     <div class="row2 mb"><div><span class="lab">System use case</span>${USE_READY
         ?`<select data-f="system_use_case"><option value="" ${s.system_use_case?'':'selected'}>Select…</option>${USE_CASES.map(t=>`<option ${t===s.system_use_case?'selected':''}>${t}</option>`).join("")}</select>`
         :`<div style="font-size:.72rem;color:#b06a12;font-weight:600;padding-top:6px">Run add_project_manager.sql in Supabase to turn this on.</div>`}</div>
@@ -909,6 +913,7 @@ function docHTML_SiteReport(s){
       <div class="c"><div class="l">Client name</div><div class="v">${esc(s.contact_person)||'—'}</div></div>
       <div class="c dk"><div class="l">Phone number</div><div class="v">${esc(s.phone_number)||'—'}</div></div>
     </div>
+    ${s.client_email?`<div style="margin-top:6px;font-size:11.5px"><b>Client email:</b> ${esc(s.client_email)}</div>`:''}
     <div class="rep-h">Commissioning</div>
     <table class="doc"><colgroup><col><col></colgroup>
       <thead><tr><th class="l">Milestone</th><th class="l">Date</th></tr></thead>
@@ -1026,6 +1031,7 @@ async function initApp(){
   currentUserEmail=(session.user&&session.user.email)||"";
   // is the database migrated (add_project_manager.sql)? If not, the new features stay off instead of breaking saves
   USE_READY=!(await SB.from("project_sites").select("system_use_case").limit(1)).error;
+  EMAIL_READY=!(await SB.from("project_sites").select("client_email").limit(1)).error;
   INV_READY=!(await SB.from("project_site_expenses").select("item_id,inv_qty").limit(1)).error;
   if(!USE_READY||!INV_READY) setSyncBanner("Some new Project Manager features (system use case, inventory linking) are switched off until an admin runs add_project_manager.sql in Supabase.", false);
   await pull();
