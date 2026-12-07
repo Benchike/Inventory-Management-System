@@ -621,7 +621,7 @@ function timesheetReportHTML(from,to){
       <td>${n2(e.days)}</td><td>${eur.format((Number(e.days)||0)*(Number(e.day_rate)||0))}</td></tr>`).join("");
 
   return `<div class="docwrap">
-    ${docHead("TIME SHEET SUMMARY",`<b>Period:</b> ${fmtDate(from)} – ${fmtDate(to)}<br><b>Generated:</b> ${fmtDate(today())}`)}
+    ${docHead("TIME SHEET SUMMARY",`<b>Period:</b> ${fmtDate(from)} – ${fmtDate(to)}`)}
     <div class="rep-kpi">
       <div class="c"><div class="l">Team members</div><div class="v">${members.size}</div></div>
       <div class="c"><div class="l">Entries logged</div><div class="v">${inRange.length}</div></div>
