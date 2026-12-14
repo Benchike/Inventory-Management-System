@@ -13,9 +13,13 @@
 window.KIRU_CONFIG = {
   SUPABASE_URL: "https://mfthkjtoggofjjmwyekt.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_la6NVRk4WPj5e4FDNB_rMQ_ArsAf3jV",
-  ADMIN_EMAIL: "benokpala@ourkiru.com"
+  ADMIN_EMAIL: "benokpala@ourkiru.com",
+  // Google Maps browser key for site-address suggestions ("Places API (New)" enabled, restricted to team.ourkiru.com).
+  // Leave empty to turn suggestions off — the address field then works as plain text.
+  GOOGLE_MAPS_KEY: ""
 };
 </script>
+<script src="/address-autocomplete.js"></script>
 <style>
   :root{--blue:#00a4ff;--blue-deep:#0086d4;--navy:#021431;--green:#1faa6b;--amber:#e08a1e;--radius:14px;--bg:#eef3f9;
     --page-grad:radial-gradient(1000px 500px at 92% -10%, rgba(0,164,255,.10), transparent 60%);
@@ -456,6 +460,19 @@ function renderOverviewTab(s){
     $("siteModalTitle").textContent=s.site_no+(s.shop_location?" — "+s.shop_location:"");
     queueSiteSave(s);
   }));
+  // Google Maps suggestions on the site address; typing by hand still works for places Google doesn't know.
+  // Picking a suggestion also fills State / Region if it is still empty.
+  if(window.KiruAddress){
+    const addrEl=$("siteModalBody").querySelector('[data-f="shop_location"]');
+    const stateEl=$("siteModalBody").querySelector('[data-f="state_region"]');
+    KiruAddress.attach(addrEl,{onPick:({state,city})=>{
+      if(!state || (s.state_region||"").trim()) return;
+      const st=/state$|territory$/i.test(state)?state:state+" State";
+      s.state_region=city&&city.toLowerCase()!==state.toLowerCase()?`${city}, ${st}`:st;
+      if(stateEl) stateEl.value=s.state_region;
+      queueSiteSave(s);
+    }});
+  }
 }
 
 /* ---- Media ---- */
