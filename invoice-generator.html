@@ -81,6 +81,9 @@ window.KIRU_CONFIG = {
   .row2cap{display:grid;grid-template-columns:1fr 80px;gap:8px}
   .row3cap{display:grid;grid-template-columns:1fr 52px 108px;gap:6px}
   .row3cap input:last-child{text-align:right}
+  .eqblock.extra{border-style:dashed}
+  .eqblock .eqhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .eqblock .eqhead .nm{margin-bottom:0}
   .addrow{display:grid;grid-template-columns:1fr 48px 96px auto auto;gap:6px;align-items:center;margin-bottom:8px}
   .addrow input:nth-child(3){text-align:right}
   .delbtn{width:32px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--muted);
@@ -281,6 +284,8 @@ window.KIRU_CONFIG = {
           <div class="tiny" style="margin-top:8px">Warranty (years)</div>
           <input type="text" inputmode="decimal" id="panelWarr" placeholder="e.g. 10" style="max-width:130px">
         </div>
+        <div id="extra_panel"></div>
+        <button class="addbtn" type="button" data-addeq="panel" style="margin:-2px 0 12px">+ Add another solar panel</button>
         <div class="eqblock">
           <div class="nm">Inverter</div>
           <input type="text" id="invName" placeholder="Full name / model (e.g. Deye SUN-5K-SG04LP1-EU)" style="margin-bottom:8px">
@@ -289,6 +294,8 @@ window.KIRU_CONFIG = {
           <div class="tiny" style="margin-top:8px">Warranty (years)</div>
           <input type="text" inputmode="decimal" id="invWarr" placeholder="e.g. 10" style="max-width:130px">
         </div>
+        <div id="extra_inverter"></div>
+        <button class="addbtn" type="button" data-addeq="inverter" style="margin:-2px 0 12px">+ Add another inverter</button>
         <div class="eqblock">
           <div class="nm">Battery</div>
           <input type="text" id="battName" placeholder="Full name / model (e.g. Pylontech US5000 LiFePO4)" style="margin-bottom:8px">
@@ -297,6 +304,8 @@ window.KIRU_CONFIG = {
           <div class="tiny" style="margin-top:8px">Warranty (years)</div>
           <input type="text" inputmode="decimal" id="battWarr" placeholder="e.g. 10" style="max-width:130px">
         </div>
+        <div id="extra_battery"></div>
+        <button class="addbtn" type="button" data-addeq="battery" style="margin:-2px 0 4px">+ Add another battery</button>
       </div>
 
       <div class="sec">
@@ -604,6 +613,7 @@ function rowToInvoice(r){
     battName:r.batt_name||"", battCap:r.batt_cap||0, battQty:r.batt_qty||0, battPrice:r.batt_price||0,
     panelWarr:r.panel_warranty||"", invWarr:r.inv_warranty||"", battWarr:r.batt_warranty||"",
     addItems: Array.isArray(r.add_items)?r.add_items:[],
+    extraEq: Array.isArray(r.extra_equip)?r.extra_equip:[],
     status:r.status||"draft",
     bankName:r.bank_name||"", accountName:r.account_name||"", accountNumber:r.account_number||"",
     signName:r.sign_name||"", signTitle:r.sign_title||"", signature:r.signature||"",
@@ -618,6 +628,7 @@ function formToRow(){
     batt_name:val("battName"), batt_cap:num("battCap"), batt_qty:num("battQty"), batt_price:num("battPrice"),
     panel_warranty:val("panelWarr").trim(), inv_warranty:val("invWarr").trim(), batt_warranty:val("battWarr").trim(),
     add_items:addItems, total_amt:grandTotal,
+    ...(extraColMissing?{}:{extra_equip:extraEq}),
     bank_name:val("bankName"), account_name:val("accountName"), account_number:val("accountNumber"),
     sign_name:val("signName"), sign_title:val("signTitle"), signature:customSig,
     ...((tplCols||tpl()==="imperium")?(tplCols=true,{template:tpl(),audit:audit,diagram:diagram,terms:val("terms")}):{})};
@@ -631,6 +642,8 @@ function loadInvoiceIntoForm(inv){
   $("battName").value=inv.battName||""; $("battCap").value=inv.battCap; $("battQty").value=inv.battQty; $("battPrice").value=Number(inv.battPrice||0).toLocaleString("en-US");
   $("panelWarr").value=inv.panelWarr||""; $("invWarr").value=inv.invWarr||""; $("battWarr").value=inv.battWarr||"";
   addItems = inv.addItems && inv.addItems.length ? inv.addItems.map(x=>({desc:x.desc||"",qty:x.qty||0,price:x.price||0})) : [];
+  extraEq = (inv.extraEq||[]).filter(e=>e&&EQ_KINDS[e.kind]).map(e=>({kind:e.kind,name:e.name||"",cap:e.cap??"",qty:e.qty??"",price:e.price||0,warr:e.warr||""}));
+  renderExtraEq();
   $("bankName").value=inv.bankName||"Wema Bank";
   $("accountName").value=inv.accountName||"Kiru Energy Ltd";
   $("accountNumber").value=inv.accountNumber||"127429081";
@@ -655,11 +668,11 @@ function applyLock(){
   $("lifecycleBar").style.display = locked ? "none" : "flex";
   $("lockMsg").style.display = locked ? "block" : "none";
   if(locked) $("lockMsg").textContent="🔒 Issued — this invoice is final and can no longer be edited. You can still download it below.";
-  document.querySelectorAll(".controls input, .controls textarea, .controls select, .controls .delbtn, .controls .insbtn, #addItem, #addAppliance, #clearDiagram, #newNo, #clearSig")
+  document.querySelectorAll(".controls input, .controls textarea, .controls select, .controls .delbtn, .controls .insbtn, #addItem, [data-addeq], #addAppliance, #clearDiagram, #newNo, #clearSig")
     .forEach(el=>{ el.disabled = locked; });
   document.querySelectorAll(".upbtn").forEach(el=>{ el.style.opacity = locked?"0.45":""; el.style.pointerEvents = locked?"none":""; });
 }
-let warrColsMissing=false;
+let warrColsMissing=false, extraColMissing=false;
 function stripWarrCols(r){ delete r.panel_warranty; delete r.inv_warranty; delete r.batt_warranty; }
 async function writeInvoiceRow(row){
   if(curId) return await SB.from("invoices").update(row).eq("id",curId);
@@ -696,6 +709,12 @@ async function saveDraftOnce(){
     warrColsMissing=true; stripWarrCols(row);
     ({data,error}=await writeInvoiceRow(row));
     if(!error) setSyncBanner("Draft saved, but the component warranties are not being stored yet — run add_invoice_warranty.sql in Supabase.",false);
+  }
+  // database not migrated yet (add_invoice_extra_equipment.sql): save everything else
+  if(error && /extra_equip/.test(error.message||"")){
+    extraColMissing=true; delete row.extra_equip;
+    ({data,error}=await writeInvoiceRow(row));
+    if(!error) setSyncBanner("Draft saved, but the extra panel / inverter / battery sets are not being stored yet — run add_invoice_extra_equipment.sql in Supabase.",false);
   }
   if(isDupNo(error)){   // editing a saved invoice whose number was changed to one that exists
     alert("That invoice number is already used by another invoice. Please click \"New\" next to the number to get a fresh one, then save again."); return;
@@ -808,6 +827,7 @@ async function newInvoice(){
   $("battName").value=""; $("battCap").value=5; $("battQty").value=2; $("battPrice").value="0";
   $("panelWarr").value=""; $("invWarr").value=""; $("battWarr").value="";
   addItems=[{desc:"Installation, wiring & BOS",qty:1,price:0}];
+  extraEq=[]; renderExtraEq();
   $("bankName").value="Wema Bank"; $("accountName").value="Kiru Energy Ltd"; $("accountNumber").value="127429081";
   $("signName").value="Benedict Okpala"; $("signTitle").value="CEO";
   $("signFile").value=""; applyCustomSig("");
@@ -860,18 +880,81 @@ async function initApp(){
 if(window.KiruResume){
   KiruResume.manual=true;
   KiruResume.hook={
-    get:()=>({curId,curStatus,addItems}),
-    set:o=>{ if(!o) return; curId=o.curId||null; curStatus=o.curStatus||"new"; if(Array.isArray(o.addItems)) addItems=o.addItems; renderAdd(); applyLock(); }
+    get:()=>({curId,curStatus,addItems,extraEq}),
+    set:o=>{ if(!o) return; curId=o.curId||null; curStatus=o.curStatus||"new"; if(Array.isArray(o.addItems)) addItems=o.addItems;
+      if(Array.isArray(o.extraEq)) extraEq=o.extraEq; renderAdd(); renderExtraEq(); calc(); applyLock(); }
   };
 }
 
 let addItems=[{desc:"Installation, wiring & BOS",qty:1,price:0}];
 // every BOS accessory / other item carries the same fixed warranty; major components have their own
 const BOS_WARRANTY="12 mos";
-function warrTxt(id){
-  const v=(val(id)||"").trim();
+function warrFmt(v){
+  v=String(v||"").trim();
   if(!v) return "";
   return /^\d+(\.\d+)?$/.test(v) ? esc(v)+(parseFloat(v)===1?" yr":" yrs") : esc(v);
+}
+function warrTxt(id){ return warrFmt(val(id)); }
+
+/* ---- extra sets of panels / inverters / batteries (different capacities on one invoice) ---- */
+const EQ_KINDS={
+  panel:   {label:"Solar panels", unit:"W",   capDef:550, qtyDef:1, ph:"Full name / model (e.g. Jinko Tiger Neo 450W Mono PERC)"},
+  inverter:{label:"Inverter",     unit:"kVA", capDef:5,   qtyDef:1, ph:"Full name / model (e.g. Deye SUN-10K-SG04LP3-EU)"},
+  battery: {label:"Battery",      unit:"kWh", capDef:5,   qtyDef:1, ph:"Full name / model (e.g. Pylontech US3000C LiFePO4)"}
+};
+let extraEq=[];   // [{kind, name, cap, qty, price, warr}]
+const numOf=v=>parseFloat(String(v??"").replace(/,/g,""))||0;
+function renderExtraEq(){
+  Object.keys(EQ_KINDS).forEach(kind=>{
+    const k=EQ_KINDS[kind], c=$("extra_"+kind); if(!c) return;
+    let n=1;
+    c.innerHTML=extraEq.map((e,i)=>e.kind!==kind?"":`<div class="eqblock extra">
+        <div class="eqhead"><div class="nm">${k.label} — set ${++n}</div>
+          <button class="delbtn" type="button" data-deleq="${i}" title="Remove this set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div>
+        <input type="text" data-eq="${i}" data-ek="name" value="${esc(e.name||"")}" placeholder="${esc(k.ph)}" style="margin-bottom:8px">
+        <div class="tiny">Capacity (${k.unit}) · Qty · Unit price (₦)</div>
+        <div class="row3cap"><input type="number" data-eq="${i}" data-ek="cap" value="${esc(String(e.cap??""))}"><input type="number" data-eq="${i}" data-ek="qty" value="${esc(String(e.qty??""))}"><input type="text" inputmode="numeric" data-eq="${i}" data-ek="price" value="${Number(e.price||0).toLocaleString('en-US')}"></div>
+        <div class="tiny" style="margin-top:8px">Warranty (years)</div>
+        <input type="text" inputmode="decimal" data-eq="${i}" data-ek="warr" value="${esc(e.warr||"")}" placeholder="e.g. 10" style="max-width:130px">
+      </div>`).join("");
+  });
+  document.querySelectorAll("[data-eq]").forEach(inp=>inp.addEventListener("input",e=>{
+    const it=extraEq[+e.target.dataset.eq], k=e.target.dataset.ek; if(!it) return;
+    if(k==="price"){ fmtCommas(e.target); it.price=numOf(e.target.value); }
+    else if(k==="cap"||k==="qty") it[k]=numOf(e.target.value);
+    else it[k]=e.target.value;
+    calc(); queueAutosave();
+  }));
+  document.querySelectorAll("[data-deleq]").forEach(b=>b.addEventListener("click",()=>{
+    extraEq.splice(+b.dataset.deleq,1); renderExtraEq(); calc(); queueAutosave();
+  }));
+}
+document.querySelectorAll("[data-addeq]").forEach(b=>b.addEventListener("click",()=>{
+  const kind=b.dataset.addeq, k=EQ_KINDS[kind];
+  extraEq.push({kind,name:"",cap:k.capDef,qty:k.qtyDef,price:0,warr:""});
+  renderExtraEq(); calc(); queueAutosave();
+  const ins=$("extra_"+kind).querySelectorAll('[data-ek="name"]'); if(ins.length) ins[ins.length-1].focus();
+}));
+/* every equipment line in order (panels, inverters, batteries — main set first, then the extra sets),
+   plus the system totals across all sets */
+function equipLines(){
+  const main={
+    panel:   {name:val("panelName").trim(), cap:num("panelCap"), qty:num("panelQty"), price:num("panelPrice"), warr:warrTxt("panelWarr")},
+    inverter:{name:val("invName").trim(),   cap:num("invCap"),   qty:num("invQty"),   price:num("invPrice"),   warr:warrTxt("invWarr")},
+    battery: {name:val("battName").trim(),  cap:num("battCap"),  qty:num("battQty"),  price:num("battPrice"),  warr:warrTxt("battWarr")}
+  };
+  const lines=[], tot={panel:0,inverter:0,battery:0};
+  Object.keys(EQ_KINDS).forEach(kind=>{
+    const k=EQ_KINDS[kind];
+    const sets=[Object.assign({main:true},main[kind])].concat(extraEq.filter(e=>e.kind===kind).map(e=>({
+      name:(e.name||"").trim(), cap:numOf(e.cap), qty:numOf(e.qty), price:numOf(e.price), warr:warrFmt(e.warr)})));
+    sets.forEach(s=>{
+      const on=s.main?null:!!(s.name||s.price);          // an extra set is only listed once it has a name or price
+      if(s.main || on) tot[kind]+=s.cap*s.qty;
+      lines.push({main:!!s.main, on:s.main?(s.name||s.price):on, d:s.name||k.label, cap:s.cap?s.cap+" "+k.unit:"—", qty:s.qty, warr:s.warr, price:s.price});
+    });
+  });
+  return {lines, arrayKwp:Math.round(tot.panel/1000*100)/100, invKva:Math.round(tot.inverter*100)/100, battKwh:Math.round(tot.battery*100)/100};
 }
 function renderAdd(){
   const c=$("addItems"); c.innerHTML="";
@@ -934,15 +1017,9 @@ function showDiagramThumb(){
 }
 function calcImperium(){
   const lines=[];
-  const pc=num("panelCap"),pq=num("panelQty"),pp=num("panelPrice");
-  const ic=num("invCap"),iq=num("invQty"),ip=num("invPrice");
-  const bc=num("battCap"),bq=num("battQty"),bp=num("battPrice");
+  const EQ=equipLines();
   // Major equipment is only listed once a name or price has been entered
-  const eq=[
-    {on:val("panelName").trim()||pp, d:val("panelName").trim()||"Solar panels",cap:pc?pc+" W":"—",qty:pq,warr:warrTxt("panelWarr"),price:pp},
-    {on:val("invName").trim()||ip, d:val("invName").trim()||"Inverter",cap:ic?ic+" kVA":"—",qty:iq,warr:warrTxt("invWarr"),price:ip},
-    {on:val("battName").trim()||bp, d:val("battName").trim()||"Battery",cap:bc?bc+" kWh":"—",qty:bq,warr:warrTxt("battWarr"),price:bp},
-  ].filter(e=>e.on);
+  const eq=EQ.lines.filter(e=>e.on);
   eq.forEach(e=>lines.push({d:e.d,cap:e.cap,qty:e.qty,warr:e.warr,price:e.price}));
   addItems.forEach(it=>{
     if(!(it.desc||"").trim()) return;
@@ -960,9 +1037,9 @@ function calcImperium(){
   $("totalDisplay").textContent=ngn.format(total);
   $("im_total").textContent=ngn.format(total);
   $("im_sysBox").style.visibility=eq.length?"":"hidden";
-  $("im_array").textContent=(Math.round(pc*pq/1000*100)/100)+" kWp";
-  $("im_invcap").textContent=(Math.round(ic*iq*100)/100)+" kVA";
-  $("im_battcap").textContent=(Math.round(bc*bq*100)/100)+" kWh";
+  $("im_array").textContent=EQ.arrayKwp+" kWp";
+  $("im_invcap").textContent=EQ.invKva+" kVA";
+  $("im_battcap").textContent=EQ.battKwh+" kWh";
 
   $("im_no").innerHTML="<b>No:</b> "+(val("invNo")||"—");
   $("im_date").innerHTML="<b>Date:</b> "+(fmtDate(val("invDate"))||"—");
@@ -1021,14 +1098,9 @@ $("clearDiagram").addEventListener("click",()=>{diagram="";showDiagramThumb();ca
 
 function calc(){
   if(tpl()==="imperium"){ calcImperium(); return; }
-  const pc=num("panelCap"),pq=num("panelQty"),pp=num("panelPrice");
-  const ic=num("invCap"),iq=num("invQty"),ip=num("invPrice");
-  const bc=num("battCap"),bq=num("battQty"),bp=num("battPrice");
-  const lines=[
-    {d:val("panelName").trim()||"Solar panels",cap:pc?pc+" W":"—",qty:pq,warr:warrTxt("panelWarr"),price:pp},
-    {d:val("invName").trim()||"Inverter",cap:ic?ic+" kVA":"—",qty:iq,warr:warrTxt("invWarr"),price:ip},
-    {d:val("battName").trim()||"Battery",cap:bc?bc+" kWh":"—",qty:bq,warr:warrTxt("battWarr"),price:bp},
-  ];
+  const EQ=equipLines();
+  // the main set is always listed (as before); an extra set once it has a name or price
+  const lines=EQ.lines.filter(e=>e.main||e.on).map(e=>({d:e.d,cap:e.cap,qty:e.qty,warr:e.warr,price:e.price}));
   addItems.forEach(it=>{
     if(!(it.desc||"").trim()) return;
     const lot=isLotQty(it.qty);
@@ -1045,10 +1117,9 @@ function calc(){
 
   $("totalDisplay").textContent=ngn.format(total);
   $("pv_total").textContent=ngn.format(total);
-  const arr=(pc*pq)/1000;
-  $("pv_array").textContent=(Math.round(arr*100)/100)+" kWp";
-  $("pv_invcap").textContent=(Math.round(ic*iq*100)/100)+" kVA";
-  $("pv_battcap").textContent=(Math.round(bc*bq*100)/100)+" kWh";
+  $("pv_array").textContent=EQ.arrayKwp+" kWp";
+  $("pv_invcap").textContent=EQ.invKva+" kVA";
+  $("pv_battcap").textContent=EQ.battKwh+" kWh";
 
   $("pv_no").innerHTML="<b>No:</b> "+(val("invNo")||"—");
   $("pv_date").innerHTML="<b>Date:</b> "+(fmtDate(val("invDate"))||"—");

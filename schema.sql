@@ -1732,3 +1732,9 @@ alter table public.project_sites add column if not exists client_email text not 
 -- (same as add_project_expense_uom.sql)
 -- ============================================================
 alter table public.project_site_expenses add column if not exists uom text not null default '';
+
+-- ============================================================
+-- INVOICE GENERATOR: extra sets of solar panels / inverters / batteries
+-- (same as add_invoice_extra_equipment.sql)
+-- ============================================================
+alter table public.invoices add column if not exists extra_equip jsonb not null default '[]'::jsonb;
