@@ -1738,3 +1738,6 @@ alter table public.project_site_expenses add column if not exists uom text not n
 -- (same as add_invoice_extra_equipment.sql)
 -- ============================================================
 alter table public.invoices add column if not exists extra_equip jsonb not null default '[]'::jsonb;
+
+-- Invoice generator: special discount (add_invoice_discount.sql)
+alter table public.invoices add column if not exists discount numeric not null default 0;

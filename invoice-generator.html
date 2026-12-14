@@ -166,6 +166,11 @@ window.KIRU_CONFIG = {
   .pv-totbox{width:300px;border:2px solid #021431;border-radius:10px;overflow:hidden;align-self:flex-start}
   .pv-totbox .l{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#fff;font-weight:800;background:#021431;padding:9px 16px}
   .pv-totbox .v{font-size:26px;font-weight:800;color:#021431;padding:14px 16px;text-align:right;font-variant-numeric:tabular-nums}
+  .pv-totbox .disc{padding:10px 16px 0;font-size:12.5px;color:#021431}
+  .pv-totbox .disc .drow{display:flex;justify-content:space-between;gap:12px;padding:2px 0;font-variant-numeric:tabular-nums}
+  .pv-totbox .disc .drow b{font-weight:700}
+  .pv-totbox .disc .drow.off b{color:#0a8a4a}
+  .pv-totbox .disc + .v{border-top:1px solid #eaeef4;margin-top:8px;padding-top:10px}
   .pv-bottom{display:flex;justify-content:space-between;gap:24px;margin-top:30px;padding-top:20px;border-top:1px solid #eaeef4}
   .pv-bank .h,.pv-sig .h{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#00a4ff;font-weight:800;margin-bottom:7px}
   .pv-bank .b{font-size:12.5px;line-height:1.7}.pv-bank .b b{font-weight:700}
@@ -338,6 +343,10 @@ window.KIRU_CONFIG = {
       <div class="sec">
         <h2>Total price</h2>
         <span class="lab">Computed automatically from the line items above</span>
+        <div class="tiny" style="margin-top:8px">Special discount (₦) — taken off the total cost</div>
+        <input type="text" inputmode="numeric" id="discount" value="" placeholder="0" style="margin-bottom:8px">
+        <div class="tiny" id="discNote" style="display:none;margin-bottom:6px"></div>
+        <span class="lab">Total amount payable</span>
         <div class="totalfield"><div id="totalDisplay">₦0</div></div>
       </div>
 
@@ -402,6 +411,7 @@ window.KIRU_CONFIG = {
           </div>
           <div class="pv-totbox">
             <div class="l">Total amount payable</div>
+            <div class="disc" id="pv_disc" style="display:none"></div>
             <div class="v" id="pv_total">₦0</div>
           </div>
         </div>
@@ -454,6 +464,7 @@ window.KIRU_CONFIG = {
           </div>
           <div class="pv-totbox">
             <div class="l">Total amount payable</div>
+            <div class="disc" id="im_disc" style="display:none"></div>
             <div class="v" id="im_total">₦0</div>
           </div>
         </div>
@@ -554,6 +565,21 @@ function isLotQty(v){ return typeof v==="string" && v.trim().toLowerCase()==="lo
 
 let customSig="";
 let grandTotal=0;
+/* Total cost of all lines, minus the special discount = total amount payable (never below zero) */
+function applyTotals(pfx,total){
+  const d=Math.min(num("discount"),total), pay=total-d;
+  grandTotal=pay;
+  $("totalDisplay").textContent=ngn.format(pay);
+  $(pfx+"_total").textContent=ngn.format(pay);
+  const box=$(pfx+"_disc");
+  if(d>0){
+    box.innerHTML=`<div class="drow"><span>Total cost</span><b>${ngn.format(total)}</b></div><div class="drow off"><span>Special discount</span><b>−${ngn.format(d)}</b></div>`;
+    box.style.display="";
+  } else { box.innerHTML=""; box.style.display="none"; }
+  const note=$("discNote");
+  if(d>0){ note.textContent="Total cost "+ngn.format(total)+" − discount "+ngn.format(d)+(num("discount")>total?" (capped at the total cost)":""); note.style.display=""; }
+  else note.style.display="none";
+}
 function processSignature(dataURL,cb){
   const img=new Image();
   img.onload=()=>{
@@ -614,6 +640,7 @@ function rowToInvoice(r){
     panelWarr:r.panel_warranty||"", invWarr:r.inv_warranty||"", battWarr:r.batt_warranty||"",
     addItems: Array.isArray(r.add_items)?r.add_items:[],
     extraEq: Array.isArray(r.extra_equip)?r.extra_equip:[],
+    discount: Number(r.discount)||0,
     status:r.status||"draft",
     bankName:r.bank_name||"", accountName:r.account_name||"", accountNumber:r.account_number||"",
     signName:r.sign_name||"", signTitle:r.sign_title||"", signature:r.signature||"",
@@ -629,6 +656,7 @@ function formToRow(){
     panel_warranty:val("panelWarr").trim(), inv_warranty:val("invWarr").trim(), batt_warranty:val("battWarr").trim(),
     add_items:addItems, total_amt:grandTotal,
     ...(extraColMissing?{}:{extra_equip:extraEq}),
+    ...(discColMissing?{}:{discount:num("discount")}),
     bank_name:val("bankName"), account_name:val("accountName"), account_number:val("accountNumber"),
     sign_name:val("signName"), sign_title:val("signTitle"), signature:customSig,
     ...((tplCols||tpl()==="imperium")?(tplCols=true,{template:tpl(),audit:audit,diagram:diagram,terms:val("terms")}):{})};
@@ -644,6 +672,7 @@ function loadInvoiceIntoForm(inv){
   addItems = inv.addItems && inv.addItems.length ? inv.addItems.map(x=>({desc:x.desc||"",qty:x.qty||0,price:x.price||0})) : [];
   extraEq = (inv.extraEq||[]).filter(e=>e&&EQ_KINDS[e.kind]).map(e=>({kind:e.kind,name:e.name||"",cap:e.cap??"",qty:e.qty??"",price:e.price||0,warr:e.warr||""}));
   renderExtraEq();
+  $("discount").value=inv.discount?Number(inv.discount).toLocaleString("en-US"):"";
   $("bankName").value=inv.bankName||"Wema Bank";
   $("accountName").value=inv.accountName||"Kiru Energy Ltd";
   $("accountNumber").value=inv.accountNumber||"127429081";
@@ -672,7 +701,7 @@ function applyLock(){
     .forEach(el=>{ el.disabled = locked; });
   document.querySelectorAll(".upbtn").forEach(el=>{ el.style.opacity = locked?"0.45":""; el.style.pointerEvents = locked?"none":""; });
 }
-let warrColsMissing=false, extraColMissing=false;
+let warrColsMissing=false, extraColMissing=false, discColMissing=false;
 function stripWarrCols(r){ delete r.panel_warranty; delete r.inv_warranty; delete r.batt_warranty; }
 async function writeInvoiceRow(row){
   if(curId) return await SB.from("invoices").update(row).eq("id",curId);
@@ -715,6 +744,12 @@ async function saveDraftOnce(){
     extraColMissing=true; delete row.extra_equip;
     ({data,error}=await writeInvoiceRow(row));
     if(!error) setSyncBanner("Draft saved, but the extra panel / inverter / battery sets are not being stored yet — run add_invoice_extra_equipment.sql in Supabase.",false);
+  }
+  // database not migrated yet (add_invoice_discount.sql): save everything else
+  if(error && /discount/.test(error.message||"")){
+    discColMissing=true; delete row.discount;
+    ({data,error}=await writeInvoiceRow(row));
+    if(!error) setSyncBanner("Draft saved, but the special discount is not being stored yet — run add_invoice_discount.sql in Supabase.",false);
   }
   if(isDupNo(error)){   // editing a saved invoice whose number was changed to one that exists
     alert("That invoice number is already used by another invoice. Please click \"New\" next to the number to get a fresh one, then save again."); return;
@@ -828,6 +863,7 @@ async function newInvoice(){
   $("panelWarr").value=""; $("invWarr").value=""; $("battWarr").value="";
   addItems=[{desc:"Installation, wiring & BOS",qty:1,price:0}];
   extraEq=[]; renderExtraEq();
+  $("discount").value="";
   $("bankName").value="Wema Bank"; $("accountName").value="Kiru Energy Ltd"; $("accountNumber").value="127429081";
   $("signName").value="Benedict Okpala"; $("signTitle").value="CEO";
   $("signFile").value=""; applyCustomSig("");
@@ -1033,9 +1069,7 @@ function calcImperium(){
     body+=`<tr><td><span class="d">${esc(l.d)}</span></td><td>${l.cap}</td><td>${l.qty||0}</td><td style="white-space:nowrap">${l.warr||"—"}</td><td>${l.price?ngn.format(l.price):"—"}</td><td>${amt?ngn.format(amt):"—"}</td></tr>`;
   });
   $("im_items").innerHTML=body;
-  grandTotal=total;
-  $("totalDisplay").textContent=ngn.format(total);
-  $("im_total").textContent=ngn.format(total);
+  applyTotals("im",total);
   $("im_sysBox").style.visibility=eq.length?"":"hidden";
   $("im_array").textContent=EQ.arrayKwp+" kWp";
   $("im_invcap").textContent=EQ.invKva+" kVA";
@@ -1113,10 +1147,7 @@ function calc(){
     body+=`<tr><td><span class="d">${esc(l.d)}</span></td><td>${l.cap}</td><td>${l.qty||0}</td><td style="white-space:nowrap">${l.warr||"—"}</td><td>${l.price?ngn.format(l.price):"—"}</td><td>${amt?ngn.format(amt):"—"}</td></tr>`;
   });
   $("pv_items").innerHTML=body;
-  grandTotal=total;
-
-  $("totalDisplay").textContent=ngn.format(total);
-  $("pv_total").textContent=ngn.format(total);
+  applyTotals("pv",total);
   $("pv_array").textContent=EQ.arrayKwp+" kWp";
   $("pv_invcap").textContent=EQ.invKva+" kVA";
   $("pv_battcap").textContent=EQ.battKwh+" kWh";
@@ -1139,7 +1170,7 @@ function calc(){
 $("newNo").addEventListener("click",async()=>{$("invNo").value= synced ? await genNoRemote() : genNo(); calc(); queueAutosave();});
 ["invNo","invDate","dueDate","clientName","clientAddr","panelName","panelCap","panelQty","invName","invCap","invQty","battName","battCap","battQty","panelWarr","invWarr","battWarr","bankName","accountName","accountNumber","signName","signTitle"]
   .forEach(id=>$(id).addEventListener("input",()=>{calc(); queueAutosave();}));
-["panelPrice","invPrice","battPrice"].forEach(id=>$(id).addEventListener("input",e=>{fmtCommas(e.target);calc();queueAutosave();}));
+["panelPrice","invPrice","battPrice","discount"].forEach(id=>$(id).addEventListener("input",e=>{fmtCommas(e.target);calc();queueAutosave();}));
 $("addItem").addEventListener("click",()=>{addItems.push({desc:"",qty:1,price:0});renderAdd();calc();queueAutosave();});
 $("newInvBtn").addEventListener("click",handleNewInvoiceClick);
 $("newInvBtn2").addEventListener("click",handleNewInvoiceClick);
