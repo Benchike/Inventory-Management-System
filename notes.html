@@ -86,6 +86,25 @@
   .donerow{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:600}
   .donerow input{width:auto}
   .hint{font-size:.7rem;color:var(--muted);line-height:1.45;margin-top:6px}
+  .modal .btn.prt{background:none;border-color:var(--line);color:var(--text);flex:none}.modal .btn.prt:hover{border-color:var(--blue);color:var(--blue-deep)}
+  /* ---------- print ---------- */
+  #printArea{display:none}
+  @media print{
+    @page{size:A4;margin:16mm 14mm}
+    body{background:#fff!important;background-image:none!important;color:#021431}
+    body>*:not(#printArea){display:none!important}
+    #printArea{display:block;font-family:'Plus Jakarta Sans',sans-serif;color:#021431}
+    #printArea .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #021431;padding-bottom:10px;margin-bottom:16px}
+    #printArea .ph img{height:34px}
+    #printArea .ph .r{text-align:right;font-size:10.5px;color:#56657a}
+    #printArea .ph .r b{display:block;font-size:15px;color:#021431}
+    #printArea .pn{border:1px solid #d9e1ec;border-left:3px solid #00a4ff;border-radius:8px;padding:10px 14px;margin-bottom:10px;break-inside:avoid;page-break-inside:avoid}
+    #printArea .pn.done{border-left-color:#1faa6b}
+    #printArea .pn h4{font-size:13.5px;font-weight:800;margin-bottom:4px}
+    #printArea .pn .pb{font-size:11.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+    #printArea .pn .pm{font-size:10px;color:#56657a;margin-top:6px}
+    #printArea .pf{margin-top:14px;font-size:9.5px;color:#8a96a8;text-align:center}
+  }
 </style>
 </head>
 <body>
@@ -107,6 +126,7 @@
   <div class="toolbar">
     <input type="text" id="search" class="search" placeholder="Search your notes…">
     <button class="alertbtn" id="enableAlerts" style="display:none">🔔 Enable desktop alerts</button>
+    <button class="alertbtn" id="printListBtn" title="Print the notes shown below (current filter and search)">🖨 Print</button>
     <button class="newbtn" id="newNoteBtn">+ New note</button>
   </div>
   <div class="filters" id="filters"></div>
@@ -136,11 +156,14 @@
     </div>
     <div class="mfoot">
       <button class="btn del" id="modalDelete" style="display:none">Delete</button>
+      <button class="btn prt" id="modalPrint" title="Print this note">🖨 Print</button>
       <button class="btn cancel" id="modalCancel">Cancel</button>
       <button class="btn save" id="modalSave">Save</button>
     </div>
   </div>
 </div>
+
+<div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/idle-timeout.js"></script>
@@ -209,10 +232,14 @@ function sortNotes(a,b){
   if(ra!==rb) return ra<rb?-1:1;
   return new Date(b.updated_at||b.created_at)-new Date(a.updated_at||a.created_at);
 }
+function shownNotes(){
+  const q=$("search").value.trim().toLowerCase();
+  return notes.filter(n=>inFilter(n,filter)&&(!q||((n.title||"")+" "+(n.body||"")).toLowerCase().includes(q))).sort(sortNotes);
+}
 function render(){
   const q=$("search").value.trim().toLowerCase();
   $("filters").innerHTML=FILTERS.map(([k,l])=>`<button class="fchip ${filter===k?"on":""}" data-f="${k}">${l}<span>${notes.filter(n=>inFilter(n,k)).length}</span></button>`).join("");
-  const list=notes.filter(n=>inFilter(n,filter)&&(!q||((n.title||"")+" "+(n.body||"")).toLowerCase().includes(q))).sort(sortNotes);
+  const list=shownNotes();
   $("grid").innerHTML=list.map(n=>{
     const st=remState(n);
     return `<div class="note ${st} ${n.done?"done":""}" data-id="${n.id}">
@@ -308,6 +335,38 @@ async function deleteNote(){
   if(error){ alert("Could not delete note: "+error.message); return; }
   notes=notes.filter(x=>x.id!==editingId); closeModal(); render();
 }
+/* ---------- print ---------- */
+function printNotes(list,heading){
+  if(!list.length){ alert("There are no notes to print in this view."); return; }
+  const fmtD=iso=>new Date(iso).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  const items=list.map(n=>{
+    const meta=[];
+    if(n.remind_at) meta.push("⏰ Reminder: "+fmtWhen(n.remind_at)+(remState(n)==="overdue"?" (overdue)":""));
+    if(n.done) meta.push("✓ Done");
+    if(n.updated_at||n.created_at) meta.push("Last updated "+fmtD(n.updated_at||n.created_at));
+    return `<div class="pn ${n.done?"done":""}"><h4>${esc(n.title)||"Untitled note"}</h4>
+      ${n.body?`<div class="pb">${esc(n.body)}</div>`:""}
+      ${meta.length?`<div class="pm">${meta.join(" · ")}</div>`:""}</div>`;
+  }).join("");
+  $("printArea").innerHTML=`<div class="ph"><img src="${LOGO.light}" alt="Kiru Energy">
+      <div class="r"><b>${esc(heading)}</b>${list.length} note${list.length===1?"":"s"} · Printed ${new Date().toLocaleString("en-GB",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"})}</div></div>
+    ${items}<div class="pf">Kiru Energy · Notes &amp; Reminders</div>`;
+  const img=$("printArea").querySelector("img");
+  const go=()=>window.print();
+  if(img.complete) go(); else { img.onload=go; img.onerror=go; }
+}
+$("printListBtn").addEventListener("click",()=>{
+  const label=(FILTERS.find(f=>f[0]===filter)||["","Notes"])[1], q=$("search").value.trim();
+  printNotes(shownNotes(), "Notes — "+label+(q?` (search: “${q}”)`:""));
+});
+// prints what is in the editor now (including edits not yet saved)
+$("modalPrint").addEventListener("click",()=>{
+  const old=editingId?notes.find(x=>x.id===editingId):null, rv=$("fRemind").value;
+  const n=Object.assign({},old||{}, {title:$("fTitle").value.trim(), body:$("fBody").value.trim(),
+    remind_at:rv?new Date(rv).toISOString():null, done:$("fDone").checked});
+  if(!n.title&&!n.body){ $("fTitle").focus(); return; }
+  printNotes([n],"Note");
+});
 $("newNoteBtn").addEventListener("click",()=>openModal(null));
 $("modalClose").addEventListener("click",closeModal);
 $("modalCancel").addEventListener("click",closeModal);
