@@ -197,6 +197,50 @@
   .homebtn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:.76rem;font-weight:700;padding:7px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card-bg);color:var(--muted);cursor:pointer;white-space:nowrap}
   .homebtn:hover{border-color:var(--blue);color:var(--blue-deep)}
   #printArea{display:none}
+  /* ---- site deliveries ---- */
+  .dn-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .dn-row .who{flex:1 1 240px;min-width:0}
+  .dn-row .who b{font-size:.9rem}
+  .dn-row .meta{font-size:.74rem;color:var(--muted);margin-top:3px;line-height:1.45}
+  .pill.wait{background:var(--amber)}
+  .dn-line{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:9px;background:var(--soft)}
+  .dn-line input,.dn-line select{background:var(--card-bg)}
+  .dn-line .top{display:flex;gap:8px;align-items:flex-start}
+  .dn-line .top>div{flex:1;min-width:0}
+  .dn-line.bad{border-color:var(--amber)}
+  .req{color:var(--red);font-weight:800}
+  .ph-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .ph-grid .ph{position:relative;width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .ph-grid .ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .ph-grid .ph button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(2,20,49,.75);color:#fff;font-size:13px;line-height:22px;cursor:pointer;padding:0}
+  .signov{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;display:none}
+  .signov.show{display:block}
+  .signov .sv{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+  .signov .svhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .signov .svhead img{height:30px}
+  .signov h2{font-size:1.25rem;margin:0}
+  .sv-sec{background:var(--card-bg);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .sv-sec .k{font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+  .sv-sec .v{font-size:.92rem;font-weight:700;margin:2px 0 8px}
+  .sv-item{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.86rem}
+  .sv-item:last-child{border-bottom:none}
+  .sv-item .s{font-size:.72rem;color:var(--muted);margin-top:2px;word-break:break-word}
+  .sv-item .q{font-weight:800;white-space:nowrap}
+  .sv-ack{display:flex;gap:12px;align-items:flex-start;font-size:.9rem;line-height:1.5;font-weight:600;cursor:pointer}
+  .sv-ack input{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--green)}
+  .padwrap{position:relative;background:#fff;border:2px dashed var(--line);border-radius:12px;height:210px;touch-action:none;overflow:hidden}
+  .padwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .padwrap .hint{position:absolute;left:0;right:0;bottom:44px;text-align:center;color:#b8c2d0;font-size:.85rem;pointer-events:none}
+  .padwrap .base{position:absolute;left:22px;right:22px;bottom:36px;border-top:1.5px solid #c9d3df;pointer-events:none}
+  .sv-big{width:100%;font-size:1rem;padding:15px;border-radius:12px}
+  .sv-done{text-align:center;padding:40px 10px}
+  .sv-done .tick{width:74px;height:74px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:40px;margin:0 auto 16px}
+  .dn-ack{margin-top:18px;border:1px solid #e6ebf1;border-radius:8px;padding:11px 13px;background:#f7fafd;font-size:11px;line-height:1.55;color:#21324a}
+  .dn-photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .dn-photos img{width:118px;height:88px;object-fit:cover;border-radius:6px;border:1px solid #e6ebf1}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  @media print{.signov{display:none!important}}
+  @media(max-width:520px){.dn-row .btnrow .btn{flex:1 1 auto}.signov .row2{grid-template-columns:1fr}}
   @page{size:A4 portrait;margin:11mm}
   @media print{
     body{background:#fff!important;background-image:none!important}
@@ -299,6 +343,7 @@ window.KIRU_CONFIG = {
 </div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal"><div class="inner" id="modalInner"></div></div>
+<div class="signov" id="signOverlay"></div>
 <div id="printArea"></div>
 <script>
 /* ============ CONSTANTS & STATE ============ */
@@ -309,7 +354,7 @@ const CO={name:"Kiru Energy Ltd",rc:"RC 1619891",addr:"44 Bourdillon Road, Ikoyi
 const UNITS=["Unit","Piece","Set","Meter","Coil","Roll","Lot","Pack","Litre","Kg","Bag","Carton"];
 const CATS=["Solar Panels","Inverters","Batteries","Solar Generators","BOS / Accessories","Cables & Conductors","Protection Devices","IoT & Monitoring","Tools & Consumables","Other"];
 
-let DB={items:[],pos:[],mros:[],bosPackages:[]};
+let DB={items:[],pos:[],mros:[],bosPackages:[],deliveries:[],deliveriesReady:false};
 let tab="dashboard";
 let draft=null;
 let SB=null, USER=null;
@@ -389,6 +434,7 @@ async function pull(){
   DB.pos=(dr.data||[]).filter(d=>d.kind==="po").map(docToLocal);
   DB.mros=(dr.data||[]).filter(d=>d.kind==="mro").map(docToLocal);
   DB.bosPackages=(br.data||[]).map(p=>({id:p.id,name:p.name,description:p.description||"",components:Array.isArray(p.components)?p.components:[]}));
+  await pullDeliveries();
   setSync(true);
 }
 function setSync(ok){const d=$("syncDot"); if(d)d.className="syncdot"+(ok?"":" off");}
@@ -550,7 +596,7 @@ function updateHeaderForModule(){
 async function setModule(mod){
   if(mod==="lif"&&!lifAllowed()) return;
   currentModule=mod;
-  DB={items:[],pos:[],mros:[],bosPackages:[]};
+  DB={items:[],pos:[],mros:[],bosPackages:[],deliveries:[],deliveriesReady:false};
   tab="dashboard";
   draft=null;
   updateHeaderForModule();
@@ -570,7 +616,7 @@ function goHome(){
 
 const HOME_WS=[
   {id:"company",cls:"company",title:"Kiru Workspace",desc:"Company-wide operations across all teams and projects",module:"company",tools:[
-    {ic:"📦",nm:"Inventory Manager",ds:"Stock, purchase orders & requisitions",inv:true},
+    {ic:"📦",nm:"Inventory Manager",ds:"Stock, purchase orders, requisitions & site deliveries",inv:true},
     {ic:"🤝",nm:"Sales CRM",ds:"Leads, follow-ups & deals for the sales team",href:"crm.html"},
     {ic:"🧾",nm:"Invoice Generator",ds:"Draft, issue & track customer invoices",href:"invoice-generator.html"},
     {ic:"🧾",nm:"Receipt Generator",ds:"Issue payment receipts to customers",href:"receipt-generator.html"},
@@ -648,11 +694,12 @@ function viewHome(){
 }
 function subscribeLive(){
   const ch=currentModule==="lif"?"kiru-lif":"kiru-inv";
-  SB.channel(ch)
+  const chan=SB.channel(ch)
     .on("postgres_changes",{event:"*",schema:"public",table:tbl("items")},async()=>{await pull();if(!draft)render();})
     .on("postgres_changes",{event:"*",schema:"public",table:tbl("documents")},async()=>{await pull();if(!draft)render();})
-    .on("postgres_changes",{event:"*",schema:"public",table:tbl("bos_packages")},async()=>{await pull();if(!draft)render();})
-    .subscribe(st=>setSync(st==="SUBSCRIBED"));
+    .on("postgres_changes",{event:"*",schema:"public",table:tbl("bos_packages")},async()=>{await pull();if(!draft)render();});
+  if(DB.deliveriesReady) chan.on("postgres_changes",{event:"*",schema:"public",table:tbl("site_deliveries")},async()=>{await pullDeliveries();if(!draft&&tab==="deliveries")render();});
+  chan.subscribe(st=>setSync(st==="SUBSCRIBED"));
 }
 document.addEventListener("DOMContentLoaded",()=>{
   $("g_in").addEventListener("click",signIn);
@@ -789,7 +836,7 @@ function applyTheme(t){root.setAttribute("data-theme",t);$("logo").src=LOGO[t];}
 applyTheme((window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light");
 $("themeToggle").addEventListener("click",()=>applyTheme(root.getAttribute("data-theme")==="dark"?"light":"dark"));
 
-const TABS=[["dashboard","Dashboard"],["items","Stock Items"],["po","Purchase Orders"],["mro","Requisitions"],["report","Inventory Report"],["data","Data"]];
+const TABS=[["dashboard","Dashboard"],["items","Stock Items"],["po","Purchase Orders"],["mro","Requisitions"],["deliveries","Site Deliveries"],["report","Inventory Report"],["data","Data"]];
 function renderTabs(){
   $("tabs").innerHTML=TABS.map(([k,l])=>`<button class="tabbtn ${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join("");
   $("tabs").querySelectorAll(".tabbtn").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;draft=null;render();}));
@@ -797,7 +844,7 @@ function renderTabs(){
 function render(){
   if(!currentModule){viewHome();return;}
   renderTabs();
-  ({dashboard:viewDashboard,items:viewItems,po:viewPO,mro:viewMRO,report:viewReport,data:viewData}[tab])();
+  ({dashboard:viewDashboard,items:viewItems,po:viewPO,mro:viewMRO,deliveries:viewDeliveries,report:viewReport,data:viewData}[tab])();
 }
 </script>
 <script>
@@ -1626,6 +1673,387 @@ async function issueMRO(id){
 }
 </script>
 <script>
+/* ============ SITE DELIVERIES — customer sign-off on the rep's phone ============ */
+const DN_COND=["Good","Damaged","Incomplete"];
+// the list leaves out photos and the signature image to stay light; dnFull() fetches a whole note when needed
+const DN_LIST_COLS="id,no,delivery_date,delivery_time,customer_name,customer_phone,customer_email,site_address,mro_id,mro_no,delivered_by,rep_phone,vehicle,expected_install_date,lines,note,status,receiver_name,receiver_role,receiver_phone,all_good,sign_location,signed_at,created_by,created_at";
+function dnToLocal(r){
+  return {id:r.id,no:r.no||"",date:r.delivery_date||"",time:r.delivery_time||"",customerName:r.customer_name||"",customerPhone:r.customer_phone||"",
+    customerEmail:r.customer_email||"",siteAddress:r.site_address||"",mroId:r.mro_id||"",mroNo:r.mro_no||"",deliveredBy:r.delivered_by||"",
+    repPhone:r.rep_phone||"",vehicle:r.vehicle||"",installDate:r.expected_install_date||"",
+    lines:(Array.isArray(r.lines)?r.lines:[]).map(l=>Object.assign({itemId:"",name:"",unit:"Unit",qty:0,serials:"",condition:"Good",remark:""},l)),
+    note:r.note||"",photos:Array.isArray(r.photos)?r.photos:[],status:r.status||"pending",receiverName:r.receiver_name||"",
+    receiverRole:r.receiver_role||"",receiverPhone:r.receiver_phone||"",signature:r.customer_signature||"",allGood:r.all_good,
+    location:r.sign_location||null,signedAt:r.signed_at||"",createdBy:r.created_by||""};
+}
+async function pullDeliveries(){
+  const {data,error}=await SB.from(tbl("site_deliveries")).select(DN_LIST_COLS).order("created_at");
+  if(error){ DB.deliveries=[]; DB.deliveriesReady=false; return; }   // table not created yet: run add_site_deliveries.sql
+  DB.deliveries=(data||[]).map(dnToLocal); DB.deliveriesReady=true;
+}
+async function dnFull(id){
+  const {data,error}=await SB.from(tbl("site_deliveries")).select("*").eq("id",id).single();
+  if(error){toast("Could not load delivery note: "+error.message);return null;}
+  return dnToLocal(data);
+}
+function dnRow(d){
+  return {delivery_date:d.date,delivery_time:d.time||"",customer_name:d.customerName.trim(),customer_phone:d.customerPhone.trim(),
+    customer_email:d.customerEmail.trim(),site_address:d.siteAddress.trim(),mro_id:d.mroId||null,mro_no:d.mroNo||"",
+    delivered_by:d.deliveredBy.trim(),rep_phone:d.repPhone.trim(),vehicle:d.vehicle.trim(),expected_install_date:d.installDate||null,
+    lines:d.lines,note:d.note||"",photos:d.photos||[]};
+}
+async function saveDeliveryDB(d){
+  if(d.no){
+    const {data,error}=await SB.from(tbl("site_deliveries")).update(dnRow(d)).eq("id",d.id).eq("status","pending").select("id");
+    if(error){toast("Save failed: "+error.message);return null;}
+    if(!data||!data.length){toast("This note has already been signed and can't be changed");await pullDeliveries();return null;}
+    await pullDeliveries(); return d.id;
+  }
+  const {data:no,error:noErr}=await SB.rpc("next_delivery_no",{p_prefix:docPrefix()});
+  if(noErr){toast("Could not generate number: "+noErr.message);return null;}
+  const row=Object.assign(dnRow(d),{no,status:"pending",created_by:(USER&&USER.email)||""});
+  const {data,error}=await SB.from(tbl("site_deliveries")).insert(row).select("id").single();
+  if(error){toast("Save failed: "+error.message);return null;}
+  await pullDeliveries(); return data.id;
+}
+function fmtDateTime(iso){if(!iso)return"—";const d=new Date(iso);return isNaN(d)?"—":d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});}
+function nowHM(){return new Date().toTimeString().slice(0,5);}
+function dnBlankLine(){return {itemId:"",name:"",unit:"Unit",qty:1,serials:"",condition:"Good",remark:""};}
+function dnQty(d){return d.lines.reduce((s,l)=>s+(Number(l.qty)||0),0);}
+function dnAllGood(d){return d.status==="signed"&&d.allGood!=null?!!d.allGood:d.lines.every(l=>l.condition==="Good");}
+function dnAckText(d){
+  return "I confirm that I have received the items listed in this delivery note, delivered by "+CO.name+" to the site address shown"+
+    (dnAllGood(d)?", complete and in good condition.":". All items are complete and in good condition except those marked Damaged or Incomplete, as noted.")+
+    " I understand the items will remain at this site pending installation.";
+}
+// everything the rep must fill in before the customer may sign
+function dnProblems(d){
+  const p=[], lines=d.lines.filter(l=>(l.name||"").trim());
+  if(!d.date)p.push("delivery date"); if(!d.time)p.push("delivery time");
+  if(!d.customerName.trim())p.push("customer name"); if(!d.customerPhone.trim())p.push("customer phone");
+  if(!d.siteAddress.trim())p.push("site address"); if(!d.deliveredBy.trim())p.push("delivered by");
+  if(!lines.length)p.push("at least one item");
+  if(lines.some(l=>!((Number(l.qty)||0)>0)))p.push("a quantity for every item");
+  if(lines.some(l=>l.condition!=="Good"&&!(l.remark||"").trim()))p.push("what is wrong with each damaged or incomplete item");
+  return p;
+}
+
+let dnFilter="",dnStatusF="";
+function viewDeliveries(){
+  if(draft&&draft.kind==="dn")return dnForm();
+  if(!DB.deliveriesReady){
+    $("view").innerHTML=`<div class="card pad"><h3>Site Deliveries</h3><div class="banner"><div>Site deliveries are not set up yet. Run <b>add_site_deliveries.sql</b> once in Supabase → SQL Editor, then refresh this page.</div></div></div>`;
+    return;
+  }
+  const q=dnFilter.trim().toLowerCase(), pend=DB.deliveries.filter(d=>d.status==="pending").length;
+  const list=DB.deliveries.filter(d=>(!dnStatusF||d.status===dnStatusF)&&
+    (!q||[d.no,d.customerName,d.customerPhone,d.siteAddress,d.deliveredBy,d.mroNo,d.receiverName].join(" ").toLowerCase().includes(q))).slice().reverse();
+  $("view").innerHTML=`
+    <div class="card pad">
+      <div class="btnrow" style="justify-content:space-between;margin-bottom:14px">
+        <div><h3>Site Deliveries</h3><div class="sub" style="margin:0">Items delivered to a customer's site pending installation. Fill in the note, then hand your phone to the customer to sign.</div></div>
+        <button class="btn" id="newDN">+ New delivery note</button>
+      </div>
+      <div class="searchbar" style="margin-bottom:4px">
+        <input id="dn_search" placeholder="Search DN no., customer, site, rep" value="${esc(dnFilter)}">
+        <select id="dn_status">
+          <option value="">All (${DB.deliveries.length})</option>
+          <option value="pending" ${dnStatusF==="pending"?"selected":""}>Awaiting signature (${pend})</option>
+          <option value="signed" ${dnStatusF==="signed"?"selected":""}>Signed (${DB.deliveries.length-pend})</option>
+        </select>
+      </div>
+      ${list.length?list.map(d=>`<div class="dn-row">
+        <div class="who"><b>${esc(d.customerName||"—")}</b> <span class="pill ${d.status==="signed"?"done":"wait"}">${d.status==="signed"?"SIGNED":"AWAITING SIGNATURE"}</span>
+          <div class="meta">${esc(d.no)} · ${fmtDate(d.date)}${d.time?" "+esc(d.time):""} · ${n2(dnQty(d))} item${dnQty(d)===1?"":"s"} in ${d.lines.length} line${d.lines.length===1?"":"s"}${d.mroNo?" · "+esc(d.mroNo):""}
+            <br>${esc(d.siteAddress||"")}${d.status==="signed"?`<br>Signed by <b>${esc(d.receiverName)}</b> · ${fmtDateTime(d.signedAt)}${dnAllGood(d)?"":` · <span style="color:var(--amber);font-weight:700">with exceptions</span>`}`:` · Rep: ${esc(d.deliveredBy||"—")}`}</div></div>
+        <div class="btnrow">
+          ${d.status==="pending"?`<button class="btn sm" data-dn-sign="${d.id}">✍️ Customer sign-off</button><button class="btn ghost sm" data-dn-edit="${d.id}">Edit</button>`:""}
+          <button class="btn ghost sm" data-dn-view="${d.id}">View</button>
+          <button class="btn ghost sm" data-dn-print="${d.id}">Download</button>
+          ${isAdmin()?`<button class="btn danger sm" data-dn-del="${d.id}">Delete</button>`:""}
+        </div></div>`).join(""):`<div class="empty">${q||dnStatusF?"No delivery notes match.":"No delivery notes yet. Create one when items leave for a customer's site."}</div>`}
+    </div>`;
+  $("dn_search").addEventListener("input",e=>{dnFilter=e.target.value;const p=e.target.selectionStart;viewDeliveries();const s=$("dn_search");s.focus();s.setSelectionRange(p,p);});
+  $("dn_status").addEventListener("change",e=>{dnStatusF=e.target.value;viewDeliveries();});
+  $("newDN").addEventListener("click",()=>{
+    draft={kind:"dn",id:"",no:"",date:today(),time:nowHM(),customerName:"",customerPhone:"",customerEmail:"",siteAddress:"",mroId:"",mroNo:"",
+      deliveredBy:displayName(USER),repPhone:"",vehicle:"",installDate:"",lines:[dnBlankLine()],note:"",photos:[]};
+    viewDeliveries();
+  });
+  const on=(attr,fn)=>$("view").querySelectorAll(`[${attr}]`).forEach(b=>b.addEventListener("click",()=>fn(b.getAttribute(attr),b)));
+  on("data-dn-sign",id=>openSignOff(id));
+  on("data-dn-edit",async id=>{
+    const full=await dnFull(id); if(!full)return;
+    if(full.status==="signed"){toast("Already signed — it can no longer be edited");await pullDeliveries();viewDeliveries();return;}
+    draft=Object.assign({kind:"dn"},full); if(!draft.lines.length)draft.lines=[dnBlankLine()];
+    viewDeliveries();
+  });
+  on("data-dn-view",async id=>{const full=await dnFull(id); if(full)previewDoc(docHTML_DN(full));});
+  on("data-dn-print",async id=>{const full=await dnFull(id); if(full)printDoc(docHTML_DN(full));});
+  on("data-dn-del",async id=>{
+    const d=DB.deliveries.find(x=>x.id===id); if(!d)return;
+    if(!confirm("Permanently delete "+d.no+(d.status==="signed"?" (signed by the customer)":"")+"? This cannot be undone."))return;
+    const {error}=await SB.from(tbl("site_deliveries")).delete().eq("id",id);
+    if(error){toast("Delete failed: "+error.message);return;}
+    await pullDeliveries(); toast(d.no+" deleted"); viewDeliveries();
+  });
+}
+
+function dnLinesFromMRO(m){
+  const byKey={}, out=[];
+  const add=(it,qty)=>{
+    const k=it?it.id:"?"+out.length;
+    if(byKey[k]){byKey[k].qty+=qty;return;}
+    const l={itemId:it?it.id:"",name:it?it.name:"(item removed)",unit:it?(it.unit||"Unit"):"Unit",qty,serials:"",condition:"Good",remark:""};
+    byKey[k]=l; out.push(l);
+  };
+  m.lines.forEach(l=>{
+    if(l.packageId){const pkg=pkgById(l.packageId);(pkg?pkg.components:[]).forEach(c=>add(itemById(c.itemId),(c.qty||0)*(l.qty||0)));}
+    else add(itemById(l.itemId),l.qty||0);
+  });
+  return out;
+}
+function compressPhoto(file,cb){
+  const r=new FileReader();
+  r.onload=()=>{const img=new Image();
+    img.onload=()=>{const M=1024,s=Math.min(1,M/Math.max(img.width,img.height)),w=Math.round(img.width*s),h=Math.round(img.height*s);
+      const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);cb(c.toDataURL("image/jpeg",0.68));};
+    img.onerror=()=>cb(null); img.src=r.result;};
+  r.readAsDataURL(file);
+}
+const DN_MAX_PHOTOS=4;
+function dnForm(){
+  const d=draft, isEdit=!!d.no, mros=DB.mros.slice().reverse();
+  const opt=(v,cur)=>`<option ${v===cur?"selected":""}>${esc(v)}</option>`;
+  $("view").innerHTML=`
+    <div class="btnrow" style="margin-bottom:12px"><button class="btn ghost sm" id="dn_back">← Back to deliveries</button></div>
+    <div class="split">
+      <div class="card pad stick">
+        <h3>${isEdit?"Edit delivery note "+esc(d.no):"New delivery note"}</h3>
+        <div class="sub">Fields marked <span class="req">*</span> must be filled before the customer can sign.</div>
+        ${mros.length?`<div class="mb"><span class="lab">Load items from a requisition <small>(optional)</small></span><select id="dn_mro"><option value="">— none —</option>${mros.map(m=>`<option value="${m.id}" ${m.id===d.mroId?"selected":""}>${esc(m.no)} · ${esc(m.project||"—")}</option>`).join("")}</select></div>`:""}
+        <div class="row2 mb"><div><span class="lab">Delivery date <span class="req">*</span></span><input type="date" id="dn_date" value="${esc(d.date)}"></div>
+          <div><span class="lab">Time <span class="req">*</span></span><input type="time" id="dn_time" value="${esc(d.time)}"></div></div>
+        <div class="mb"><span class="lab">Customer name <span class="req">*</span></span><input id="dn_cust" value="${esc(d.customerName)}" placeholder="Person or company receiving the items"></div>
+        <div class="row2 mb"><div><span class="lab">Customer phone <span class="req">*</span></span><input type="tel" id="dn_cphone" value="${esc(d.customerPhone)}"></div>
+          <div><span class="lab">Customer email <small>(optional)</small></span><input type="email" id="dn_cemail" value="${esc(d.customerEmail)}"></div></div>
+        <div class="mb"><span class="lab">Site address <span class="req">*</span></span><textarea id="dn_site" rows="2">${esc(d.siteAddress)}</textarea></div>
+        <div class="row2 mb"><div><span class="lab">Delivered by (Kiru rep) <span class="req">*</span></span><input id="dn_rep" value="${esc(d.deliveredBy)}"></div>
+          <div><span class="lab">Rep phone <small>(optional)</small></span><input type="tel" id="dn_rphone" value="${esc(d.repPhone)}"></div></div>
+        <div class="row2 mb"><div><span class="lab">Vehicle / driver <small>(optional)</small></span><input id="dn_veh" value="${esc(d.vehicle)}"></div>
+          <div><span class="lab">Expected installation <small>(optional)</small></span><input type="date" id="dn_inst" value="${esc(d.installDate)}"></div></div>
+        <div class="mb"><span class="lab">Notes <small>(optional)</small></span><textarea id="dn_note" rows="2">${esc(d.note)}</textarea></div>
+        <div class="mb"><span class="lab">Photos of the delivered items <small>(optional, up to ${DN_MAX_PHOTOS})</small></span>
+          <label class="upbtn">📷 Take or add photos<input type="file" id="dn_photo" accept="image/*" multiple style="display:none"></label>
+          <div class="ph-grid" id="dn_photos"></div></div>
+      </div>
+      <div class="card pad">
+        <h3>Items delivered <span class="req">*</span></h3>
+        <div class="sub">Record serial numbers for panels, inverters and batteries. Mark anything that arrived damaged or incomplete.</div>
+        <datalist id="dnItemDL">${DB.items.map(i=>`<option value="${esc(i.name)}"></option>`).join("")}</datalist>
+        <div id="dn_lines"></div>
+        <button class="btn ghost sm" id="dn_addLine" style="width:100%;border-style:dashed;margin-top:3px">+ Add item</button>
+        <div class="btnrow" style="margin-top:18px">
+          <button class="btn" id="dn_sign">✍️ Save &amp; get customer signature</button>
+          <button class="btn ghost" id="dn_save">Save for later</button>
+          <button class="btn ghost" id="dn_cancel">Cancel</button>
+        </div>
+      </div>
+    </div>`;
+  const bind={dn_date:"date",dn_time:"time",dn_cust:"customerName",dn_cphone:"customerPhone",dn_cemail:"customerEmail",dn_site:"siteAddress",
+    dn_rep:"deliveredBy",dn_rphone:"repPhone",dn_veh:"vehicle",dn_inst:"installDate",dn_note:"note"};
+  Object.keys(bind).forEach(id=>$(id).addEventListener("input",e=>{draft[bind[id]]=e.target.value;}));
+  if($("dn_mro"))$("dn_mro").addEventListener("change",e=>{
+    const m=DB.mros.find(x=>x.id===e.target.value);
+    if(!m){draft.mroId="";draft.mroNo="";return;}
+    const hasLines=draft.lines.some(l=>(l.name||"").trim());
+    if(hasLines&&!confirm("Replace the items below with the items on "+m.no+"?")){e.target.value=draft.mroId;return;}
+    draft.mroId=m.id; draft.mroNo=m.no; draft.lines=dnLinesFromMRO(m); if(!draft.lines.length)draft.lines=[dnBlankLine()];
+    if(!draft.customerName.trim()&&m.project)draft.customerName=m.project;
+    dnForm(); toast("Items loaded from "+m.no);
+  });
+  $("dn_photo").addEventListener("change",e=>{
+    const files=[...e.target.files]; e.target.value="";
+    const room=DN_MAX_PHOTOS-draft.photos.length;
+    if(room<=0){toast("You can attach up to "+DN_MAX_PHOTOS+" photos");return;}
+    if(files.length>room)toast("Only the first "+room+" photo(s) were added");
+    files.slice(0,room).forEach(f=>compressPhoto(f,url=>{if(url&&draft&&draft.kind==="dn"&&draft.photos.length<DN_MAX_PHOTOS){draft.photos.push(url);renderDnPhotos();}}));
+  });
+  $("dn_addLine").addEventListener("click",()=>{draft.lines.push(dnBlankLine());renderDnLines();});
+  $("dn_back").addEventListener("click",()=>{draft=null;viewDeliveries();});
+  $("dn_cancel").addEventListener("click",()=>{draft=null;viewDeliveries();});
+  $("dn_save").addEventListener("click",()=>dnSubmit(false));
+  $("dn_sign").addEventListener("click",()=>dnSubmit(true));
+  renderDnLines(); renderDnPhotos();
+}
+function renderDnPhotos(){
+  const g=$("dn_photos"); if(!g)return;
+  g.innerHTML=draft.photos.map((p,i)=>`<div class="ph"><img src="${p}" alt="photo ${i+1}"><button type="button" data-ph-del="${i}" title="Remove">×</button></div>`).join("");
+  g.querySelectorAll("[data-ph-del]").forEach(b=>b.addEventListener("click",()=>{draft.photos.splice(+b.dataset.phDel,1);renderDnPhotos();}));
+}
+function renderDnLines(){
+  const c=$("dn_lines"); if(!c)return;
+  c.innerHTML=draft.lines.map((l,i)=>{
+    const units=UNITS.includes(l.unit)?UNITS:[l.unit].concat(UNITS);
+    return `<div class="dn-line ${l.condition!=="Good"?"bad":""}">
+      <div class="top"><div><span class="lab">Item ${i+1}</span><input data-l="${i}" data-f="name" list="dnItemDL" autocomplete="off" placeholder="Pick from stock or type a name" value="${esc(l.name)}"></div>
+        <button class="delbtn" data-ldel="${i}" style="margin-top:19px" title="Remove item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></div>
+      <div class="row3" style="margin-top:8px">
+        <div><span class="lab">Qty</span><input type="number" min="0" step="any" inputmode="decimal" data-l="${i}" data-f="qty" value="${esc(l.qty)}"></div>
+        <div><span class="lab">Unit</span><select data-l="${i}" data-f="unit">${units.map(u=>`<option ${u===l.unit?"selected":""}>${esc(u)}</option>`).join("")}</select></div>
+        <div><span class="lab">Condition</span><select data-l="${i}" data-f="condition">${DN_COND.map(x=>`<option ${x===l.condition?"selected":""}>${x}</option>`).join("")}</select></div>
+      </div>
+      <div style="margin-top:8px"><span class="lab">Serial number(s) <small>(separate with commas)</small></span><input data-l="${i}" data-f="serials" autocomplete="off" data-no-suggest value="${esc(l.serials)}"></div>
+      ${l.condition!=="Good"?`<div style="margin-top:8px"><span class="lab">What is wrong? <span class="req">*</span></span><input data-l="${i}" data-f="remark" placeholder="e.g. cracked glass on one panel, 2 MC4 connectors missing" value="${esc(l.remark)}"></div>`:""}
+    </div>`;}).join("");
+  c.querySelectorAll("[data-f]").forEach(el=>el.addEventListener(el.tagName==="SELECT"?"change":"input",e=>{
+    const ln=draft.lines[+e.target.dataset.l], f=e.target.dataset.f, v=e.target.value;
+    if(f==="qty"){ln.qty=parseFloat(v)||0;return;}
+    if(f==="name"){
+      ln.name=v; const m=DB.items.find(x=>(x.name||"").trim().toLowerCase()===v.trim().toLowerCase());
+      ln.itemId=m?m.id:"";
+      if(m&&m.unit&&m.unit!==ln.unit){ln.unit=m.unit;renderDnLines();}
+      return;
+    }
+    ln[f]=v;
+    if(f==="condition"){if(v==="Good")ln.remark="";renderDnLines();}
+  }));
+  c.querySelectorAll("[data-ldel]").forEach(b=>b.addEventListener("click",()=>{
+    draft.lines.splice(+b.dataset.ldel,1); if(!draft.lines.length)draft.lines.push(dnBlankLine()); renderDnLines();
+  }));
+}
+async function dnSubmit(thenSign){
+  const d=draft;
+  d.lines=d.lines.filter(l=>(l.name||"").trim()).map(l=>Object.assign({},l,{name:l.name.trim(),serials:(l.serials||"").trim(),remark:(l.remark||"").trim()}));
+  if(thenSign){
+    const p=dnProblems(d);
+    if(p.length){ if(!d.lines.length)d.lines=[dnBlankLine()]; renderDnLines(); toast("Please fill in: "+p.join(", ")); return; }
+  } else {
+    if(!d.customerName.trim()||!d.date){ if(!d.lines.length)d.lines=[dnBlankLine()]; renderDnLines(); toast("Enter at least the customer name and delivery date"); return; }
+  }
+  ["dn_sign","dn_save"].forEach(id=>$(id)&&($(id).disabled=true));
+  const id=await saveDeliveryDB(d);
+  ["dn_sign","dn_save"].forEach(id=>$(id)&&($(id).disabled=false));
+  if(!id){ if(!d.lines.length)d.lines=[dnBlankLine()]; return; }
+  const no=d.no||(DB.deliveries.find(x=>x.id===id)||{}).no||"";
+  draft=null; viewDeliveries();
+  if(thenSign) openSignOff(id); else toast((no||"Delivery note")+" saved — awaiting customer signature");
+}
+
+/* ---- signature pad: finger, stylus or mouse ---- */
+function makeSignPad(canvas,onChange){
+  const strokes=[]; let cur=null; const ctx=canvas.getContext("2d");
+  function drawStroke(c,s){
+    c.strokeStyle=c.fillStyle="#021431"; c.lineWidth=2.6; c.lineCap="round"; c.lineJoin="round"; c.beginPath();
+    if(s.length<2){c.arc(s[0].x,s[0].y,1.4,0,Math.PI*2);c.fill();return;}
+    c.moveTo(s[0].x,s[0].y);
+    for(let i=1;i<s.length-1;i++){c.quadraticCurveTo(s[i].x,s[i].y,(s[i].x+s[i+1].x)/2,(s[i].y+s[i+1].y)/2);}
+    c.lineTo(s[s.length-1].x,s[s.length-1].y); c.stroke();
+  }
+  function redraw(){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();strokes.forEach(s=>drawStroke(ctx,s));}
+  function size(){const r=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);redraw();}
+  const pt=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};};
+  canvas.addEventListener("pointerdown",e=>{e.preventDefault();try{canvas.setPointerCapture(e.pointerId);}catch(_){} cur=[pt(e)];strokes.push(cur);redraw();onChange();});
+  canvas.addEventListener("pointermove",e=>{if(!cur)return;e.preventDefault();(e.getCoalescedEvents?e.getCoalescedEvents():[e]).forEach(x=>cur.push(pt(x)));redraw();});
+  const end=()=>{if(cur){cur=null;onChange();}};
+  canvas.addEventListener("pointerup",end); canvas.addEventListener("pointercancel",end); canvas.addEventListener("pointerleave",end);
+  window.addEventListener("resize",size); size();
+  return {
+    clear(){strokes.length=0;redraw();onChange();},
+    isEmpty(){return strokes.reduce((n,s)=>n+s.length,0)<8;},   // a stray tap is not a signature
+    toDataURL(){
+      let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+      strokes.forEach(s=>s.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}));
+      const pad=6,sc=2,w=Math.ceil(x1-x0+pad*2),h=Math.ceil(y1-y0+pad*2);
+      const c=document.createElement("canvas");c.width=w*sc;c.height=h*sc;
+      const g=c.getContext("2d");g.setTransform(sc,0,0,sc,(pad-x0)*sc,(pad-y0)*sc);strokes.forEach(s=>drawStroke(g,s));
+      return c.toDataURL("image/png");
+    },
+    destroy(){window.removeEventListener("resize",size);}
+  };
+}
+
+let signPad=null;
+function closeSignOff(){
+  if(signPad){signPad.destroy();signPad=null;}
+  $("signOverlay").classList.remove("show"); $("signOverlay").innerHTML=""; document.body.style.overflow="";
+}
+async function openSignOff(id){
+  const d=await dnFull(id); if(!d)return;
+  if(d.status==="signed"){toast(d.no+" is already signed");await pullDeliveries();if(tab==="deliveries"&&!draft)viewDeliveries();return;}
+  const probs=dnProblems(d);
+  if(probs.length){toast("Complete the delivery note first: "+probs.join(", "));return;}
+  const ov=$("signOverlay"), bad=d.lines.filter(l=>l.condition!=="Good");
+  let loc=null;
+  ov.innerHTML=`<div class="sv">
+    <div class="svhead"><img src="${LOGO[root.getAttribute("data-theme")==="dark"?"dark":"light"]}" alt="Kiru Energy"><button class="btn ghost sm" id="sv_close">Cancel</button></div>
+    <h2>Delivery acceptance</h2>
+    <div class="sub" style="margin-top:4px">${esc(d.no)} · Please check the items below, then sign to confirm you received them.</div>
+    <div class="sv-sec">
+      <div class="row2"><div><div class="k">Customer</div><div class="v">${esc(d.customerName)}</div></div>
+        <div><div class="k">Delivered</div><div class="v">${fmtDate(d.date)} · ${esc(d.time)}</div></div></div>
+      <div class="k">Site address</div><div class="v" style="white-space:pre-line">${esc(d.siteAddress)}</div>
+      <div class="k">Delivered by</div><div class="v" style="margin-bottom:0">${esc(d.deliveredBy)} · ${CO.name}</div>
+    </div>
+    <div class="sv-sec">
+      <div class="k" style="margin-bottom:2px">Items delivered (${n2(dnQty(d))})</div>
+      ${d.lines.map(l=>`<div class="sv-item"><div><div style="font-weight:700">${esc(l.name)}</div>
+          ${l.serials?`<div class="s">S/N: ${esc(l.serials)}</div>`:""}
+          ${l.condition!=="Good"?`<div class="s" style="color:var(--amber);font-weight:700">${esc(l.condition)}: ${esc(l.remark)}</div>`:""}</div>
+        <div class="q">${n2(l.qty)} ${esc(l.unit)}</div></div>`).join("")}
+      ${d.photos.length?`<div class="ph-grid" style="margin-top:10px">${d.photos.map(p=>`<div class="ph"><img src="${p}" alt="delivery photo"></div>`).join("")}</div>`:""}
+    </div>
+    ${bad.length?`<div class="banner" style="margin-bottom:12px"><div><b>${bad.length} item${bad.length===1?" is":"s are"} recorded as damaged or incomplete.</b> Your signature confirms receipt with these exceptions noted.</div></div>`:""}
+    <div class="sv-sec"><label class="sv-ack"><input type="checkbox" id="sv_ack"><span>${esc(dnAckText(d))}</span></label></div>
+    <div class="sv-sec">
+      <div class="mb"><span class="lab">Your full name <span class="req">*</span></span><input id="sv_name" data-no-suggest autocomplete="off" value="${esc(d.customerName)}"></div>
+      <div class="row2 mb"><div><span class="lab">Role <small>(optional)</small></span><input id="sv_role" data-no-suggest autocomplete="off" placeholder="e.g. Owner, Facility manager"></div>
+        <div><span class="lab">Phone <small>(optional)</small></span><input type="tel" id="sv_phone" data-no-suggest autocomplete="off" value="${esc(d.customerPhone)}"></div></div>
+      <div class="btnrow" style="justify-content:space-between;align-items:center;margin-bottom:6px"><span class="lab" style="margin:0">Sign in the box <span class="req">*</span></span><button class="btn ghost sm" id="sv_clear">Clear</button></div>
+      <div class="padwrap"><div class="base"></div><div class="hint" id="sv_hint">Sign here with your finger</div><canvas id="sv_canvas"></canvas></div>
+      <div id="sv_loc" style="font-size:.72rem;color:var(--muted);margin-top:8px"></div>
+    </div>
+    <button class="btn sv-big" id="sv_submit" disabled>Confirm receipt &amp; sign</button>
+  </div>`;
+  ov.classList.add("show"); ov.scrollTop=0; document.body.style.overflow="hidden";
+  const ready=()=>{
+    const ok=$("sv_ack").checked&&$("sv_name").value.trim()&&signPad&&!signPad.isEmpty();
+    $("sv_submit").disabled=!ok; $("sv_hint").style.display=signPad&&signPad.isEmpty()?"":"none";
+  };
+  signPad=makeSignPad($("sv_canvas"),ready);
+  $("sv_ack").addEventListener("change",ready); $("sv_name").addEventListener("input",ready);
+  $("sv_clear").addEventListener("click",()=>signPad.clear());
+  $("sv_close").addEventListener("click",()=>{ if(signPad&&!signPad.isEmpty()&&!confirm("Discard this signature?"))return; closeSignOff(); });
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(p=>{
+      loc={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:Math.round(p.coords.accuracy||0)};
+      if($("sv_loc"))$("sv_loc").textContent="📍 Location recorded (±"+loc.accuracy+" m)";
+    },()=>{},{enableHighAccuracy:true,timeout:15000,maximumAge:120000});
+  }
+  $("sv_submit").addEventListener("click",async()=>{
+    const btn=$("sv_submit"); if(btn.disabled)return;
+    const name=$("sv_name").value.trim(); if(!name||signPad.isEmpty())return;
+    btn.disabled=true; btn.textContent="Saving…";
+    const {data,error}=await SB.from(tbl("site_deliveries")).update({status:"signed",receiver_name:name,receiver_role:$("sv_role").value.trim(),
+      receiver_phone:$("sv_phone").value.trim(),customer_signature:signPad.toDataURL(),all_good:!bad.length,sign_location:loc})
+      .eq("id",d.id).eq("status","pending").select("id");
+    if(error||!data||!data.length){
+      toast(error?"Could not save the signature: "+error.message:"This note was already signed");
+      btn.disabled=false; btn.textContent="Confirm receipt & sign"; return;
+    }
+    await pullDeliveries();
+    if(signPad){signPad.destroy();signPad=null;}
+    ov.querySelector(".sv").innerHTML=`<div class="sv-done"><div class="tick">✓</div>
+      <h2>Thank you, ${esc(name.split(" ")[0])}</h2>
+      <div class="sub" style="margin-top:8px">Delivery ${esc(d.no)} has been signed and saved. You can now hand the phone back to the Kiru representative.</div>
+      <div class="btnrow" style="justify-content:center;margin-top:22px"><button class="btn" id="sv_dl">Download signed note</button><button class="btn ghost" id="sv_done">Done</button></div></div>`;
+    ov.scrollTop=0;
+    $("sv_done").addEventListener("click",()=>{closeSignOff();if(tab==="deliveries"&&!draft)viewDeliveries();});
+    $("sv_dl").addEventListener("click",async()=>{const full=await dnFull(d.id);closeSignOff();if(tab==="deliveries"&&!draft)viewDeliveries();if(full)printDoc(docHTML_DN(full));});
+  });
+}
+</script>
+<script>
 /* ============ DOCUMENT RENDERERS ============ */
 function docHead(title,metaHTML){
   return `<div class="doc-top">
@@ -1756,6 +2184,35 @@ function docHTML_MRO(m){
       <thead><tr><th class="c">S/N</th><th class="l">Item</th><th class="c">Category</th><th class="c">Unit</th><th>Qty Issued</th></tr></thead>
       <tbody>${rows}</tbody></table>
     ${signBlock(m,"Approved by")}
+    ${docFoot()}</div>`;
+}
+function docHTML_DN(d){
+  if(!d)return "";
+  const signed=d.status==="signed", warn="color:#b26a00;font-weight:700";
+  const rows=d.lines.map((l,i)=>`<tr><td class="c">${i+1}</td>
+      <td class="l">${esc(l.name)}${l.condition!=="Good"&&l.remark?`<div style="font-size:9.5px;${warn}">${esc(l.remark)}</div>`:""}</td>
+      <td class="c">${esc(l.unit)}</td><td>${n2(l.qty)}</td>
+      <td class="l" style="font-weight:500">${esc(l.serials||"—")}</td>
+      <td class="c" style="${l.condition!=="Good"?warn:""}">${esc(l.condition)}</td></tr>`).join("");
+  const loc=d.location&&typeof d.location.lat==="number"?`<br>Location ${d.location.lat.toFixed(5)}, ${d.location.lng.toFixed(5)}`:"";
+  return `<div class="docwrap">
+    ${docHead("DELIVERY NOTE",`<b>DN No:</b> ${esc(d.no)}<br><b>Delivered:</b> ${fmtDate(d.date)}${d.time?" · "+esc(d.time):""}${d.mroNo?`<br><b>Requisition:</b> ${esc(d.mroNo)}`:""}<br><b>Status:</b> ${signed?"Received &amp; signed by customer":"Awaiting customer signature"}`)}
+    <div class="doc-parties">
+      <div class="doc-party"><div class="h">Customer</div><div class="v">${esc(d.customerName||"—")}</div><div class="s">${esc(d.customerPhone)}${d.customerEmail?"<br>"+esc(d.customerEmail):""}</div></div>
+      <div class="doc-party"><div class="h">Site address</div><div class="v" style="font-weight:600;white-space:pre-line">${esc(d.siteAddress||"—")}</div>${d.installDate?`<div class="s">Expected installation: ${fmtDate(d.installDate)}</div>`:""}</div>
+      <div class="doc-party"><div class="h">Delivered by</div><div class="v">${esc(d.deliveredBy||"—")}</div><div class="s">${CO.name}${d.repPhone?"<br>"+esc(d.repPhone):""}${d.vehicle?"<br>Vehicle: "+esc(d.vehicle):""}</div></div>
+    </div>
+    <table class="doc"><colgroup><col style="width:30px"><col><col style="width:54px"><col style="width:50px"><col style="width:150px"><col style="width:78px"></colgroup>
+      <thead><tr><th class="c">S/N</th><th class="l">Item</th><th class="c">Unit</th><th>Qty</th><th class="l">Serial No(s)</th><th class="c">Condition</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="6" style="text-align:center;color:#b8c2d0;font-style:italic;padding:14px">No items</td></tr>'}</tbody></table>
+    <div class="dn-ack avoid-break"><b>Customer acknowledgement.</b> ${esc(dnAckText(d))}</div>
+    ${d.photos.length?`<div class="avoid-break"><div class="rep-h">Delivery photos</div><div class="dn-photos">${d.photos.map(p=>`<img src="${p}" alt="delivery photo">`).join("")}</div></div>`:""}
+    <div class="doc-sign avoid-break">
+      <div class="doc-note">${d.note?`<div class="h">Notes</div>${esc(d.note)}`:""}</div>
+      <div class="doc-sg"><div class="h">Received by (customer)</div>
+        <div class="slot">${d.signature?`<img src="${d.signature}" alt="customer signature">`:""}</div>
+        <div class="ln">${signed?esc(d.receiverName):"&nbsp;"}<div class="rl">${signed?`${d.receiverRole?esc(d.receiverRole)+" · ":""}Signed ${fmtDateTime(d.signedAt)}${loc}`:"Awaiting signature"}</div></div>
+      </div></div>
     ${docFoot()}</div>`;
 }
 
