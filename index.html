@@ -698,7 +698,7 @@ function subscribeLive(){
     .on("postgres_changes",{event:"*",schema:"public",table:tbl("items")},async()=>{await pull();if(!draft)render();})
     .on("postgres_changes",{event:"*",schema:"public",table:tbl("documents")},async()=>{await pull();if(!draft)render();})
     .on("postgres_changes",{event:"*",schema:"public",table:tbl("bos_packages")},async()=>{await pull();if(!draft)render();});
-  if(DB.deliveriesReady) chan.on("postgres_changes",{event:"*",schema:"public",table:tbl("site_deliveries")},async()=>{await pullDeliveries();if(!draft&&tab==="deliveries")render();});
+  if(DB.deliveriesReady) chan.on("postgres_changes",{event:"*",schema:"public",table:tbl("site_deliveries")},async()=>{await pullDeliveries();if(!draft&&(tab==="deliveries"||tab==="dashboard"))render();});
   chan.subscribe(st=>setSync(st==="SUBSCRIBED"));
 }
 document.addEventListener("DOMContentLoaded",()=>{
@@ -859,6 +859,7 @@ function viewDashboard(){
       <div class="kc"><div class="l">Low stock</div><div class="v">${lowCount()}</div><div class="x">at or below reorder level</div></div>
       <div class="kc"><div class="l">Out of stock</div><div class="v">${outCount()}</div><div class="x">needs replenishment</div></div>
     </div>
+    ${dashDeliveriesHTML()}
     <div class="split">
       <div class="card pad">
         <h2>Attention</h2>
@@ -874,6 +875,30 @@ function viewDashboard(){
         </tbody></table>`:'<div class="empty">No stock movements recorded yet. Create a purchase order to add stock.</div>'}
       </div>
     </div>`;
+}
+// open delivery notes (awaiting the customer's signature), visible to the whole team
+function dashDeliveriesHTML(){
+  if(!DB.deliveriesReady)return "";
+  const open=DB.deliveries.filter(d=>d.status==="pending").slice().reverse();
+  if(!open.length)return "";
+  return `<div class="card pad" style="margin-bottom:18px">
+    <div class="btnrow" style="justify-content:space-between;margin-bottom:4px">
+      <div><h2 style="margin:0">Deliveries awaiting customer signature</h2><div class="sub" style="margin:2px 0 0">${open.length} open delivery note${open.length===1?"":"s"}. Any team member can complete the sign-off.</div></div>
+      <button class="btn ghost sm" onclick="tab='deliveries';draft=null;render()">See all deliveries</button>
+    </div>
+    ${open.slice(0,6).map(d=>`<div class="dn-row">
+      <div class="who"><b>${esc(d.customerName||"—")}</b>
+        <div class="meta">${esc(d.no)} · ${fmtDate(d.date)}${d.time?" "+esc(d.time):""} · ${n2(dnQty(d))} item${dnQty(d)===1?"":"s"} · Rep: ${esc(d.deliveredBy||"—")}<br>${esc(d.siteAddress||"")}</div></div>
+      <div class="btnrow"><button class="btn sm" onclick="openSignOff('${d.id}')">✍️ Customer sign-off</button>
+        <button class="btn ghost sm" onclick="dashOpenDelivery('${d.id}')">Open</button></div></div>`).join("")}
+    ${open.length>6?`<div class="sub" style="margin:10px 0 0">+ ${open.length-6} more in Site Deliveries</div>`:""}
+  </div>`;
+}
+async function dashOpenDelivery(id){
+  const full=await dnFull(id); if(!full)return;
+  if(full.status==="signed"){toast(full.no+" has already been signed");await pullDeliveries();render();return;}
+  tab="deliveries"; draft=Object.assign({kind:"dn"},full); if(!draft.lines.length)draft.lines=[dnBlankLine()];
+  render();
 }
 function allTx(){
   const out=[];
@@ -2048,8 +2073,8 @@ async function openSignOff(id){
       <div class="sub" style="margin-top:8px">Delivery ${esc(d.no)} has been signed and saved. You can now hand the phone back to the Kiru representative.</div>
       <div class="btnrow" style="justify-content:center;margin-top:22px"><button class="btn" id="sv_dl">Download signed note</button><button class="btn ghost" id="sv_done">Done</button></div></div>`;
     ov.scrollTop=0;
-    $("sv_done").addEventListener("click",()=>{closeSignOff();if(tab==="deliveries"&&!draft)viewDeliveries();});
-    $("sv_dl").addEventListener("click",async()=>{const full=await dnFull(d.id);closeSignOff();if(tab==="deliveries"&&!draft)viewDeliveries();if(full)printDoc(docHTML_DN(full));});
+    $("sv_done").addEventListener("click",()=>{closeSignOff();if(!draft)render();});
+    $("sv_dl").addEventListener("click",async()=>{const full=await dnFull(d.id);closeSignOff();if(!draft)render();if(full)printDoc(docHTML_DN(full));});
   });
 }
 </script>
