@@ -995,6 +995,37 @@ function equipLines(){
   });
   return {lines, arrayKwp:Math.round(tot.panel/1000*100)/100, invKva:Math.round(tot.inverter*100)/100, battKwh:Math.round(tot.battery*100)/100};
 }
+/* A line such as "Imperium Commission (5%)" is priced automatically: that percentage of every other line on the invoice
+   (before the special discount). Any description with "commission" and a percentage in brackets works. */
+function commissionPct(desc){
+  if(!/commission/i.test(desc||"")) return null;
+  const m=/\(\s*(\d+(?:\.\d+)?)\s*%\s*\)/.exec(desc);
+  return m?parseFloat(m[1]):null;
+}
+function pushAddLines(lines){
+  const amt=l=>l.lot?(l.price||0):(l.qty||0)*(l.price||0);
+  const pct=[];
+  addItems.forEach((it,i)=>{
+    if(!(it.desc||"").trim()) return;
+    const p=commissionPct(it.desc);
+    if(p!==null){ const l={d:it.desc,cap:"—",qty:"Lot",warr:"—",price:0,lot:true}; pct.push({l,p,i}); lines.push(l); return; }
+    const lot=isLotQty(it.qty);
+    lines.push({d:it.desc,cap:"—",qty:lot?"Lot":(parseFloat(it.qty)||0),warr:BOS_WARRANTY,price:it.price||0,lot});
+  });
+  const base=lines.filter(l=>!pct.some(x=>x.l===l)).reduce((s,l)=>s+amt(l),0);
+  pct.forEach(x=>{ x.l.price=Math.round(base*x.p/100); addItems[x.i].price=x.l.price; addItems[x.i].qty="Lot"; });
+  // show the worked-out amount in the editor and lock the price box for commission lines
+  document.querySelectorAll('#addItems input[data-k="price"]').forEach(inp=>{
+    const it=addItems[+inp.dataset.i], auto=!!it&&commissionPct(it.desc)!==null;
+    inp.readOnly=auto; inp.style.opacity=auto?".7":""; inp.title=auto?"Worked out automatically from the other lines":"";
+    if(auto) inp.value=Number(it.price||0).toLocaleString("en-US");
+  });
+  document.querySelectorAll('#addItems input[data-k="qty"]').forEach(inp=>{
+    const it=addItems[+inp.dataset.i], auto=!!it&&commissionPct(it.desc)!==null;
+    inp.readOnly=auto; inp.style.opacity=auto?".7":"";
+    if(auto) inp.value="Lot";
+  });
+}
 function renderAdd(){
   const c=$("addItems"); c.innerHTML="";
   addItems.forEach((it,i)=>{
@@ -1060,11 +1091,7 @@ function calcImperium(){
   // Major equipment is only listed once a name or price has been entered
   const eq=EQ.lines.filter(e=>e.on);
   eq.forEach(e=>lines.push({d:e.d,cap:e.cap,qty:e.qty,warr:e.warr,price:e.price}));
-  addItems.forEach(it=>{
-    if(!(it.desc||"").trim()) return;
-    const lot=isLotQty(it.qty);
-    lines.push({d:it.desc,cap:"—",qty:lot?"Lot":(parseFloat(it.qty)||0),warr:BOS_WARRANTY,price:it.price||0,lot});
-  });
+  pushAddLines(lines);
   let body="", total=0;
   lines.forEach(l=>{
     const amt=l.lot?(l.price||0):(l.qty||0)*(l.price||0);
@@ -1138,11 +1165,7 @@ function calc(){
   const EQ=equipLines();
   // the main set is always listed (as before); an extra set once it has a name or price
   const lines=EQ.lines.filter(e=>e.main||e.on).map(e=>({d:e.d,cap:e.cap,qty:e.qty,warr:e.warr,price:e.price}));
-  addItems.forEach(it=>{
-    if(!(it.desc||"").trim()) return;
-    const lot=isLotQty(it.qty);
-    lines.push({d:it.desc,cap:"—",qty: lot?"Lot":(parseFloat(it.qty)||0), warr:BOS_WARRANTY, price:it.price||0, lot});
-  });
+  pushAddLines(lines);
   let body="", total=0;
   lines.forEach(l=>{
     const amt = l.lot ? (l.price||0) : (l.qty||0)*(l.price||0);
