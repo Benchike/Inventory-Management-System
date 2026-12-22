@@ -291,8 +291,9 @@ let sites=[], complaints=[], maintenance=[], expenses=[], deposits=[], inventory
 const invById=id=>id?inventory.find(i=>i.id===id):null;
 const invLabel=i=>`${i.name}${i.sku?" · "+i.sku:""}`+(STOCK_DEDUCT?`  (${Number(i.qty||0)} ${i.unit||"Unit"} in stock)`:"");
 function matchInv(text){
-  const t=(text||"").trim(); if(!t) return null;
-  return inventory.find(i=>invLabel(i)===t) || null;
+  const norm=s=>(s||"").replace(/\s+/g," ").trim();
+  const t=norm(text); if(!t) return null;
+  return inventory.find(i=>norm(invLabel(i))===t) || null;
 }
 let currentSiteId=null, activeTab="overview";
 let editingComplaintId=null, editingMaintId=null, showComplaintForm=false, showMaintForm=false;
@@ -708,6 +709,19 @@ function renderFinanceTab(s){
 
   $("mainExpDate").addEventListener("input",e=>{mainExpDate=e.target.value||today();});
   $("labourExpDate").addEventListener("input",e=>{labourExpDate=e.target.value||today();});
+  // show a picked inventory item on its row without redrawing the form (keeps focus and the browser's pick intact)
+  function fillPickedRow(row,rec){
+    const d=row.querySelector('[data-xf="description"]'); if(d&&d.value!==rec.description) d.value=rec.description;
+    const q=row.querySelector('[data-xf="qty"]'); if(q) q.value=rec.qty;
+    const c=row.querySelector('[data-xf="unit_cost"]'); if(c) c.value=rec.unit_cost?Number(rec.unit_cost).toLocaleString('en-US'):'';
+    const u=row.querySelector('[data-xf="uom"]'), lock=row.querySelector(".uomlock");
+    if(u) u.outerHTML=uomCellHTML(rec);                          // becomes the locked unit from the stock item
+    else if(lock){ const it=invById(rec.item_id); lock.value=it?(it.unit||"Unit"):lock.value; }
+    const cell=row.querySelector(".dcell");
+    if(cell){ let note=cell.querySelector(".invnote");
+      if(!note){ note=document.createElement("div"); note.className="invnote"; cell.appendChild(note); }
+      note.innerHTML=invNote(rec); }
+  }
   function wireExpRows(container){
     container.querySelectorAll("[data-xid]").forEach(row=>{
       const rec=expenses.find(x=>x.id===row.dataset.xid); if(!rec)return;
@@ -720,7 +734,10 @@ function renderFinanceTab(s){
           if(hit){                                   // picked an inventory item from the list
             rec.item_id=hit.id; rec.description=hit.name; rec.unit_cost=Number(hit.cost)||0; rec.uom=hit.unit||"Unit";
             if(!rec.qty||isLotQty(rec.qty)) rec.qty="1";
-            queueExpenseSave(rec); renderFinanceTab(s); return;
+            // Update this row in place. Redrawing the whole tab here replaced the field while the browser was still
+            // completing the pick from the list, so the first click was lost and the item had to be picked twice.
+            fillPickedRow(row,rec);
+            queueExpenseSave(rec); refreshFinanceTotals(s, rec); return;
           }
           const cur=invById(rec.item_id);
           if(cur && rec.description!==cur.name){     // text edited by hand: no longer the inventory item
