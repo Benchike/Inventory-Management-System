@@ -758,7 +758,7 @@ function renderFinanceTab(s){
       if(!isAdmin())return;
       const rec=expenses.find(x=>x.id===b.dataset.delx);
       if(!confirm(rec&&rec.inv_qty>0?"Delete this expense record? The inventory it used will be returned to stock.":"Delete this expense record?"))return;
-      clearTimeout(expenseSaveTimers[b.dataset.delx]);
+      clearTimeout(expenseSaveTimers[b.dataset.delx]); delete expenseSaveTimers[b.dataset.delx];
       const {error}=await SB.from("project_site_expenses").delete().eq("id",b.dataset.delx);
       if(error){alert("Could not delete: "+error.message);return;}
       expenses=expenses.filter(x=>x.id!==b.dataset.delx);
@@ -817,10 +817,13 @@ function renderFinanceTab(s){
     renderFinanceTab(s);
   }));
 }
-let expenseSaveTimers={}, depositSaveTimers={};
+let expenseSaveTimers={}, depositSaveTimers={}, expenseSaving=new Set();
 function queueExpenseSave(e){
   clearTimeout(expenseSaveTimers[e.id]);
-  expenseSaveTimers[e.id]=setTimeout(()=>saveExpenseNow(e),700);
+  expenseSaveTimers[e.id]=setTimeout(async()=>{
+    delete expenseSaveTimers[e.id]; expenseSaving.add(e.id);
+    try{ await saveExpenseNow(e); } finally{ expenseSaving.delete(e.id); }
+  },700);
 }
 function isLotQty(v){ return typeof v==="string" && v.trim().toLowerCase()==="lot"; }
 // quantity as saved ("1" when left empty) and the line total = qty × unit cost ("Lot" = unit cost once)
@@ -1077,7 +1080,14 @@ async function pull(){
   sites=sr.data||[]; complaints=cr.data||[]; maintenance=mr.data||[]; deposits=dr.data||[];
   // keep the in-memory line the user is typing in (not yet saved) instead of replacing it with the database copy
   const old=new Map(expenses.map(x=>[x.id,x]));
-  expenses=(er.data||[]).map(x=>{ const o=old.get(x.id); if(o && expenseSaveTimers[x.id]) return o; x._ai=x.item_id||null; return x; });
+  // Update existing line objects in place rather than replacing them: the form's inputs are wired to these exact
+  // objects, so swapping in fresh copies made typed entries vanish on the next redraw (e.g. after "+ Add item").
+  expenses=(er.data||[]).map(x=>{
+    const o=old.get(x.id);
+    if(!o){ x._ai=x.item_id||null; return x; }
+    if(expenseSaveTimers[x.id]||expenseSaving.has(x.id)) return o;   // still being typed in or saving: keep what's on screen
+    Object.assign(o,x); o._ai=x.item_id||null; return o;
+  });
   await loadInventory();
   renderAll();
 }
