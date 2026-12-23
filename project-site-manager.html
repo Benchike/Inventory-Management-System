@@ -108,6 +108,10 @@ window.KIRU_CONFIG = {
   .modal .mclose{background:none;border:none;cursor:pointer;color:var(--muted);font-size:1.3rem;line-height:1;padding:4px}
   .modal .mclose:hover{color:var(--text)}
   .modal .mbody{padding:18px 20px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+  /* Sections keep their full height and the body scrolls instead. Without this, a scrolling table (e.g. the
+     customer deposits list at the bottom of Finance) was squashed to zero height once the tab had enough content,
+     so logged deposits seemed to disappear and their Edit buttons ended up under the footer. */
+  .modal .mbody>*{flex-shrink:0}
   .modal .mfoot{display:flex;gap:10px;padding:16px 20px;border-top:1px solid var(--line)}
   .modal .btn{flex:1;font-family:inherit;font-size:.85rem;font-weight:700;cursor:pointer;border-radius:10px;padding:11px;border:1px solid transparent;transition:.15s}
   .modal .btn.save{background:var(--blue);color:#04121f}.modal .btn.save:hover{background:var(--blue-deep)}
