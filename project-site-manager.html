@@ -790,8 +790,11 @@ function renderFinanceTab(s){
     }));
     $("dDone").addEventListener("click",async()=>{
       if(isDepositBlank(dDraft)){
+        clearTimeout(depositSaveTimers[dDraft.id]); delete depositSaveTimers[dDraft.id];
         await SB.from("project_site_deposits").delete().eq("id",dDraft.id);
         deposits=deposits.filter(x=>x.id!==dDraft.id);
+      } else {
+        const ok=await flushDepositSave(dDraft); if(!ok) return;   // keep the form open if it could not be saved
       }
       showDepositForm=false; editingDepositId=null; renderFinanceTab(s);
     });
@@ -799,7 +802,8 @@ function renderFinanceTab(s){
     $("addDepositBtn").addEventListener("click",async()=>{
       const {data,error}=await SB.from("project_site_deposits").insert({site_id:s.id,created_by:currentUserEmail}).select("*").single();
       if(error){alert("Could not create deposit: "+error.message);return;}
-      deposits.push(data);
+      // a live reload may already have added this row: keep a single copy, the one the form edits
+      deposits=deposits.filter(x=>x.id!==data.id); deposits.push(data);
       dDraft=data; editingDepositId=data.id; showDepositForm=true;
       renderFinanceTab(s);
     });
@@ -817,7 +821,7 @@ function renderFinanceTab(s){
     renderFinanceTab(s);
   }));
 }
-let expenseSaveTimers={}, depositSaveTimers={}, expenseSaving=new Set();
+let expenseSaveTimers={}, depositSaveTimers={}, expenseSaving=new Set(), depositSaving=new Set();
 function queueExpenseSave(e){
   clearTimeout(expenseSaveTimers[e.id]);
   expenseSaveTimers[e.id]=setTimeout(async()=>{
@@ -931,14 +935,25 @@ async function loadInventory(){
 function isExpenseBlank(e){ return !(e.description||"").trim() && !Number(e.unit_cost); }
 function queueDepositSave(d){
   clearTimeout(depositSaveTimers[d.id]);
-  depositSaveTimers[d.id]=setTimeout(()=>saveDepositNow(d),700);
+  depositSaveTimers[d.id]=setTimeout(()=>flushDepositSave(d),700);
+}
+// save now (also used by "Done", so the list shows the deposit straight away instead of after the 0.7 s delay)
+async function flushDepositSave(d){
+  clearTimeout(depositSaveTimers[d.id]); delete depositSaveTimers[d.id];
+  depositSaving.add(d.id);
+  try{ return await saveDepositNow(d); } finally{ depositSaving.delete(d.id); }
 }
 async function saveDepositNow(d){
   const row={deposit_date:d.deposit_date||today(), amount:Number(d.amount)||0,
     method:d.method||"", reference:d.reference||"", notes:d.notes||""};
   const {error}=await SB.from("project_site_deposits").update(row).eq("id",d.id);
-  if(error){ console.error("deposit save error",error); return; }
+  if(error){ console.error("deposit save error",error); alert("Could not save this deposit: "+error.message); return false; }
   Object.assign(d,row);
+  // make sure the list holds this very record, then refresh the totals and (if the form is closed) the list
+  const i=deposits.findIndex(x=>x.id===d.id); if(i>=0) deposits[i]=d; else deposits.push(d);
+  const s=sites.find(x=>x.id===d.site_id);
+  if(s && activeTab==="finance" && currentSiteId===s.id){ if(showDepositForm) refreshFinanceTotals(s); else renderFinanceTab(s); }
+  return true;
 }
 function isDepositBlank(d){ return !Number(d.amount); }
 
@@ -1077,7 +1092,24 @@ async function pull(){
     SB.from("project_site_deposits").select("*").order("deposit_date",{ascending:false})
   ]);
   if(sr.error||cr.error||mr.error||er.error||dr.error){ console.error(sr.error||cr.error||mr.error||er.error||dr.error); return; }
-  sites=sr.data||[]; complaints=cr.data||[]; maintenance=mr.data||[]; deposits=dr.data||[];
+  sites=sr.data||[]; complaints=cr.data||[]; maintenance=mr.data||[];
+  // deposits: same in-place update as expenses, so the deposit form and the list keep pointing at the same record
+  const oldDep=new Map(deposits.map(x=>[x.id,x]));
+  deposits=(dr.data||[]).map(x=>{
+    const o=oldDep.get(x.id);
+    if(!o) return x;
+    if(depositSaveTimers[x.id]||depositSaving.has(x.id)) return o;
+    Object.assign(o,x); return o;
+  });
+  // the deposit open in the form must be the record in the list (not a separate copy)
+  if(dDraft && dDraft.id){
+    const i=deposits.findIndex(x=>x.id===dDraft.id);
+    if(i>=0 && deposits[i]!==dDraft){
+      const busy=depositSaveTimers[dDraft.id]||depositSaving.has(dDraft.id);
+      if(!busy) Object.assign(dDraft,deposits[i]);
+      deposits[i]=dDraft;
+    }
+  }
   // keep the in-memory line the user is typing in (not yet saved) instead of replacing it with the database copy
   const old=new Map(expenses.map(x=>[x.id,x]));
   // Update existing line objects in place rather than replacing them: the form's inputs are wired to these exact
