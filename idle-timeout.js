@@ -59,11 +59,26 @@
     if(el.name) return "n:"+el.name;
     return "i:"+i;
   }
+  // What kind of field this is (tag, type, data-* attributes, placeholder). Fields without an id or name are only
+  // known by their position on the page, so a saved value is put back only into a field of the very same kind:
+  // otherwise a value from one screen (e.g. a Finance item line) could be poured into a different screen that
+  // happens to be open at that position (e.g. a project's client details) and then auto-saved.
+  function sigFor(el){
+    var s=el.tagName+"|"+(el.type||"")+"|"+(el.getAttribute("placeholder")||"")+"|"+(el.getAttribute("list")||"");
+    for(var a=0;a<el.attributes.length;a++){
+      var at=el.attributes[a];
+      if(/^data-/.test(at.name) && !/^data-(stock|ltot)$/.test(at.name)) s+="|"+at.name+"="+at.value;
+    }
+    return s;
+  }
+  var lastSigs={};
   function snapshot(){
-    var out={}, els=document.querySelectorAll("input,textarea,select");
+    var out={}, sigs={}, els=document.querySelectorAll("input,textarea,select");
+    lastSigs=sigs;
     for(var i=0;i<els.length;i++){
       var el=els[i]; if(skipEl(el)) continue;
       var t=(el.type||"").toLowerCase(), k=keyFor(el,i);
+      if(k.slice(0,2)==="i:") sigs[k]=sigFor(el);
       if(t==="radio"){ if(el.checked) out[k]=el.value; else if(!(k in out)) out[k]=null; continue; }
       if(t==="checkbox"){ out[k]=!!el.checked; continue; }
       var v=el.value;
@@ -80,14 +95,14 @@
     var cur=readStore();
     // another tab was used more recently: let it keep the slot
     if(cur && cur.uid===uid && cur.path!==path && cur.t>localAct) return;
-    var rec={uid:uid, path:path, t:localAct, scrollY:window.scrollY||0, fields:snapshot(), custom:null};
+    var rec={uid:uid, path:path, t:localAct, scrollY:window.scrollY||0, fields:snapshot(), sigs:lastSigs, custom:null};
     try{ if(R.hook && R.hook.get) rec.custom=R.hook.get(); }catch(e){}
     try{ localStorage.setItem(RKEY,JSON.stringify(rec)); }catch(e){}
   }
   function queueSave(){ if(saveTimer) return; saveTimer=setTimeout(function(){ saveTimer=null; save(); },1500); }
 
   /* ---------------- resume: restore ---------------- */
-  var restoring=false, pendingKeys=null, touched={}, obs=null, restoredSnap=null;
+  var restoring=false, pendingKeys=null, touched={}, obs=null, restoredSnap=null, restoredSigs={};
   (function(){
     try{
       var go=localStorage.getItem(GO), st=readStore();
@@ -128,6 +143,11 @@
       }
       var el=elFor(k,list);
       if(!el){ left++; return; }
+      if(k.slice(0,2)==="i:"){
+        var want=restoredSigs[k];
+        if(!want){ delete pendingKeys[k]; return; }       // saved by an older version: position alone is not safe
+        if(sigFor(el)!==want){ left++; return; }          // a different field is at this position (for now)
+      }
       if(setField(el,v)) delete pendingKeys[k]; else left++;
     });
     if(!left && obs){ obs.disconnect(); obs=null; }
@@ -147,6 +167,7 @@
     var st=restoredSnap;
     try{ if(R.hook && R.hook.set && st.custom!=null) R.hook.set(st.custom); }catch(e){ console.error("resume hook",e); }
     pendingKeys=Object.assign({},st.fields||{});
+    restoredSigs=st.sigs||{};
     applyPending();
     try{ obs=new MutationObserver(applyPending); obs.observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
     setTimeout(function(){ if(obs){ obs.disconnect(); obs=null; } },10000);
