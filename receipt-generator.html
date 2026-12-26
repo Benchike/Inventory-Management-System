@@ -79,6 +79,11 @@ window.KIRU_CONFIG = {
   .eqblock{border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:10px;background:var(--soft)}
   .eqblock .nm{font-size:.82rem;font-weight:700;margin-bottom:8px;color:var(--text)}
   .eqblock input{padding:9px 9px}
+  .eqblock .eqhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .eqblock .eqn{color:var(--muted,#7a8699);font-weight:600}
+  .eqblock .eqdel{background:none;border:none;color:#d64545;font:600 .74rem inherit;font-family:inherit;cursor:pointer;padding:2px 4px}
+  .eqblock .eqadd{margin-top:10px;width:100%;background:none;border:1px dashed var(--line);border-radius:9px;padding:8px;color:var(--blue,#00a4ff);font-weight:600;font-size:.78rem;font-family:inherit;cursor:pointer}
+  .eqblock .eqadd:hover{border-color:var(--blue,#00a4ff)}
   .row3cap{display:grid;grid-template-columns:1fr 64px 74px;gap:6px}
   .row3cap input:not(:first-child){text-align:right}
   .row2cap{display:grid;grid-template-columns:1fr 74px;gap:6px}
@@ -495,24 +500,42 @@ const SYS_CATEGORIES=[
   {key:"bos",label:"Balance of System (BOS)",capUnit:null},
   {key:"workmanship",label:"Workmanship",capUnit:null}
 ];
-let items=SYS_CATEGORIES.map(c=>({cat:c.key,desc:"",capacity:"",qty:"",warranty:""}));
+const catOf=k=>SYS_CATEGORIES.find(c=>c.key===k)||SYS_CATEGORIES[SYS_CATEGORIES.length-1];
+const blankItem=k=>({cat:k,desc:"",capacity:"",qty:"",warranty:""});
+let items=SYS_CATEGORIES.map(c=>blankItem(c.key));
 let paidTouched=false;
-const byCat=k=>items.find(x=>x.cat===k)||{};
+// total capacity of a category across all its entries (e.g. 10 × 620 W panels + 4 × 450 W panels)
+const capTotal=k=>items.filter(x=>x.cat===k).reduce((s,x)=>s+(parseFloat(x.capacity)||0)*(parseFloat(x.qty)||0),0);
+// put entries in category order, keeping the order within each category; every category keeps at least one entry
+function normalizeItems(list){
+  const out=[];
+  SYS_CATEGORIES.forEach(c=>{
+    const mine=(list||[]).filter(x=>x && x.cat===c.key)
+      .map(x=>({cat:c.key, desc:x.desc||"", capacity:x.capacity||"", qty:x.qty||"", warranty:x.warranty||""}));
+    if(!c.capUnit && mine.length>1) mine.length=1;          // BOS and workmanship stay a single entry
+    out.push(...(mine.length?mine:[blankItem(c.key)]));
+  });
+  return out;
+}
 function renderItems(){
   const c=$("sysItems"); c.innerHTML="";
   items.forEach((it,i)=>{
-    const cat=SYS_CATEGORIES[i];
+    const cat=catOf(it.cat);
+    const nth=items.slice(0,i+1).filter(x=>x.cat===it.cat).length;      // 1 for the first entry of a category, 2, 3… for extras
+    const isLast=!items.slice(i+1).some(x=>x.cat===it.cat);
     const r=document.createElement("div"); r.className="eqblock";
     const descIn=`<input type="text" data-i="${i}" data-k="desc" value="${(it.desc||'').replace(/"/g,'&quot;')}" placeholder="Spec / brand / model" style="margin-bottom:8px">`;
     const warrIn=`<input type="text" inputmode="numeric" data-i="${i}" data-k="warranty" value="${(it.warranty||'').toString().replace(/"/g,'&quot;')}" placeholder="yrs">`;
     if(cat.capUnit){
-      r.innerHTML=`<div class="nm">${cat.label}</div>${descIn}
+      r.innerHTML=`<div class="nm eqhead"><span>${cat.label}${nth>1?` <small class="eqn">#${nth}</small>`:''}</span>
+          ${nth>1?`<button type="button" class="eqdel" data-del="${i}" title="Remove this ${cat.label} entry">✕ Remove</button>`:''}</div>${descIn}
         <div class="tiny">Capacity (${cat.capUnit}) · Qty · Warranty (yrs)</div>
         <div class="row3cap">
           <input type="number" data-i="${i}" data-k="capacity" value="${it.capacity||''}">
           <input type="number" data-i="${i}" data-k="qty" value="${it.qty||''}">
           ${warrIn}
-        </div>`;
+        </div>
+        ${isLast?`<button type="button" class="eqadd" data-add="${cat.key}">+ Add another ${cat.label.toLowerCase()} (different capacity)</button>`:''}`;
     } else {
       r.innerHTML=`<div class="nm">${cat.label}</div>${descIn}
         <div class="tiny">Qty / Lot · Warranty (yrs)</div>
@@ -528,12 +551,25 @@ function renderItems(){
     items[i][k]=e.target.value;
     calc(); queueAutosave();
   }));
+  c.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>{
+    const k=b.dataset.add;
+    let at=-1; items.forEach((x,j)=>{ if(x.cat===k) at=j; });
+    items.splice(at+1,0,blankItem(k));
+    renderItems(); calc(); queueAutosave();
+    const inp=c.querySelector(`input[data-i="${at+1}"][data-k="desc"]`); if(inp) inp.focus();
+  }));
+  c.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{
+    const i=+b.dataset.del, it=items[i];
+    if((it.desc||it.capacity||it.qty||it.warranty) && !confirm("Remove this "+catOf(it.cat).label+" entry?")) return;
+    items.splice(i,1);
+    renderItems(); calc(); queueAutosave();
+  }));
 }
 
 function calc(){
   let body="";
   items.forEach((it,i)=>{
-    const cat=SYS_CATEGORIES[i];
+    const cat=catOf(it.cat);
     const warr=(it.warranty||"").toString().trim();
     const qty=(it.qty||"").toString().trim();
     const capNum=cat.capUnit?(parseFloat(it.capacity)||0):0;
@@ -544,12 +580,9 @@ function calc(){
   if(!body) body='<tr><td style="color:#b8c2d0;font-style:italic">No system components added yet</td><td></td><td></td><td></td><td></td></tr>';
   $("pv_items").innerHTML=body;
 
-  const pCap=parseFloat(byCat("panels").capacity)||0, pQty=parseFloat(byCat("panels").qty)||0;
-  const iCap=parseFloat(byCat("inverter").capacity)||0, iQty=parseFloat(byCat("inverter").qty)||0;
-  const bCap=parseFloat(byCat("battery").capacity)||0, bQty=parseFloat(byCat("battery").qty)||0;
-  $("pv_array").textContent=(Math.round((pCap*pQty/1000)*100)/100)+" kWp";
-  $("pv_invcap").textContent=(Math.round(iCap*iQty*100)/100)+" kVA";
-  $("pv_battcap").textContent=(Math.round(bCap*bQty*100)/100)+" kWh";
+  $("pv_array").textContent=(Math.round((capTotal("panels")/1000)*100)/100)+" kWp";
+  $("pv_invcap").textContent=(Math.round(capTotal("inverter")*100)/100)+" kVA";
+  $("pv_battcap").textContent=(Math.round(capTotal("battery")*100)/100)+" kWh";
 
   const total=parseFloat(($("sysTotal").value||"").replace(/,/g,""))||0;
   currentTotal=total;
@@ -641,11 +674,7 @@ function loadReceiptIntoForm(rec){
   curId=rec._id;
   $("rcNo").value=rec.rcNo; $("rcDate").value=rec.rcDate;
   $("clientName").value=rec.clientName; $("clientAddr").value=rec.clientAddr;
-  items = SYS_CATEGORIES.map(c=>{
-    const found=(rec.items||[]).find(x=>x.cat===c.key);
-    return {cat:c.key, desc:found?(found.desc||""):"", capacity:found?(found.capacity||""):"",
-      qty:found?(found.qty||""):"", warranty:found?(found.warranty||""):""};
-  });
+  items = normalizeItems(rec.items);
   $("sysTotal").value = rec.totalAmt ? Number(rec.totalAmt).toLocaleString("en-US") : "";
   $("payMethod").value=rec.payMethod; $("payRef").value=rec.payRef;
   $("signName").value=rec.signName||"Benedict Okpala"; $("signTitle").value=rec.signTitle||"Director";
