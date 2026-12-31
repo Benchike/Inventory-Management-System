@@ -79,7 +79,7 @@
       '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f4f7fb;font-family:system-ui,-apple-system,Segoe UI,sans-serif">' +
         '<div style="max-width:420px;text-align:center;background:#fff;border:1px solid #e3e9f1;border-radius:14px;padding:32px 28px;color:#021431">' +
           '<div style="font-size:1.15rem;font-weight:800;margin-bottom:8px">You don\'t have access to this page</div>' +
-          '<div style="font-size:.9rem;line-height:1.55;color:#56657a;margin-bottom:20px">If you need this tool for your work, ask Ben Okpala to switch it on for you.</div>' +
+          '<div style="font-size:.9rem;line-height:1.55;color:#56657a;margin-bottom:20px">If you need this tool for your work, ask Benedict Okpala to switch it on for you.</div>' +
           '<a href="index.html" style="display:inline-block;background:#021431;color:#fff;text-decoration:none;font-weight:700;font-size:.85rem;padding:10px 20px;border-radius:9px">Back to Kiru Workspace</a>' +
         '</div>' +
       '</div>';

@@ -742,7 +742,7 @@ function viewHome(){
   $("tabs").innerHTML="";
   const first=displayName(USER,true), list=KiruAccess.homeSections();
   if(!list.length){
-    $("view").innerHTML=`<div class="hm-top"><div><h1>Hello, ${esc(first)}</h1><p style="max-width:52ch">${KiruAccess.current().suspended?"Your access has been paused. Speak to Ben Okpala if you think this is a mistake.":"No tools have been switched on for you yet. Ask Ben Okpala to give you the ones you need, then reload this page."}</p></div></div>`;
+    $("view").innerHTML=`<div class="hm-top"><div><h1>Hello, ${esc(first)}</h1><p style="max-width:52ch">${KiruAccess.current().suspended?"Your access has been paused. Speak to Benedict Okpala if you think this is a mistake.":"No tools have been switched on for you yet. Ask Benedict Okpala to give you the ones you need, then reload this page."}</p></div></div>`;
     return;
   }
   const h=new Date().getHours(), greet=h<12?"Good morning":h<17?"Good afternoon":"Good evening";

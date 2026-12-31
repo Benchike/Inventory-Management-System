@@ -300,6 +300,14 @@ grant execute on function public.admin_list_users()                             
 grant execute on function public.admin_save_user(uuid, text[], boolean, boolean) to authenticated;
 grant execute on function public.admin_save_defaults(text[])                     to authenticated;
 
+-- Display names (home page greeting, task lists, admin dashboard). The team directory follows automatically.
+update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}'::jsonb)
+  || jsonb_build_object('first_name','Benedict','last_name','Okpala','full_name','Benedict Okpala')
+where lower(email) = 'benokpala@ourkiru.com';
+update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}'::jsonb)
+  || jsonb_build_object('first_name','Abayomi','last_name','Cole','full_name','Abayomi Cole')
+where lower(email) = 'cole@ourkiru.com';
+
 -- Check: everyone's starting access
 select u.email, cardinality(a.tools) as tools, a.suspended, a.tools as tool_list
   from public.user_access a join auth.users u on u.id = a.user_id order by u.email;

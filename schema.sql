@@ -1545,7 +1545,7 @@ create policy user_notes_own on public.user_notes
 -- Run once in Supabase → SQL Editor → New query. Safe to re-run.
 --
 -- Who can assign tasks to others: team_members.can_assign = true
---   (set below for Ben Okpala, Abayomi Cole and Joseph Alleh).
+--   (set below for Benedict Okpala, Abayomi Cole and Joseph Alleh).
 -- Everyone else can create and manage their own tasks, and update the status
 -- of tasks assigned to them.
 -- ============================================================
@@ -2175,6 +2175,14 @@ grant execute on function public.my_access()                                    
 grant execute on function public.admin_list_users()                              to authenticated;
 grant execute on function public.admin_save_user(uuid, text[], boolean, boolean) to authenticated;
 grant execute on function public.admin_save_defaults(text[])                     to authenticated;
+
+-- Display names (home page greeting, task lists, admin dashboard). The team directory follows automatically.
+update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}'::jsonb)
+  || jsonb_build_object('first_name','Benedict','last_name','Okpala','full_name','Benedict Okpala')
+where lower(email) = 'benokpala@ourkiru.com';
+update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}'::jsonb)
+  || jsonb_build_object('first_name','Abayomi','last_name','Cole','full_name','Abayomi Cole')
+where lower(email) = 'cole@ourkiru.com';
 
 -- Check: everyone's starting access
 select u.email, cardinality(a.tools) as tools, a.suspended, a.tools as tool_list

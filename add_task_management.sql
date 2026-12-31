@@ -3,7 +3,7 @@
 -- Run once in Supabase → SQL Editor → New query. Safe to re-run.
 --
 -- Who can assign tasks to others: team_members.can_assign = true
---   (set below for Ben Okpala, Abayomi Cole and Joseph Alleh).
+--   (set below for Benedict Okpala, Abayomi Cole and Joseph Alleh).
 -- Everyone else can create and manage their own tasks, and update the status
 -- of tasks assigned to them.
 -- ============================================================
