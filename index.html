@@ -280,7 +280,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/idle-timeout.js"></script>
-<script src="/lif-access.js"></script>
+<script src="/access.js"></script>
 <script src="/notes-reminders.js"></script>
 <script src="/task-alerts.js"></script>
 <script src="/autosuggest.js" defer></script>
@@ -354,6 +354,7 @@ window.KIRU_CONFIG = {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         Home
       </button>
+      <a class="homebtn" id="adminBtn" href="admin.html" style="display:none;text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/><path d="M9 12l2.200 2.200L15 10.500"/></svg>Admin</a>
       <button class="themebtn" id="themeToggle" aria-label="Toggle theme">
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
@@ -585,8 +586,10 @@ async function onSignedIn(user){
   $("userEmail").textContent=displayName(user);
   if(window.KiruIdle) KiruIdle.touch();
   if(window.KiruResume&&KiruResume.maybeResume(user)) return;   // idle sign-out interrupted work: go back to that page
-  if(window.KiruTaskAlerts) KiruTaskAlerts.start(SB,user);       // bell icon + pop-up alarm for tasks assigned to you
-  if(window.KiruReminders) KiruReminders.start(SB); // pops up due note reminders while the workspace is open
+  await KiruAccess.load(SB,user);                               // which tools this person may use (set in admin.html)
+  $("adminBtn").style.display=KiruAccess.current().admin?"":"none";
+  if(window.KiruTaskAlerts&&KiruAccess.has("tasks")) KiruTaskAlerts.start(SB,user);       // bell icon + pop-up alarm for tasks assigned to you
+  if(window.KiruReminders&&KiruAccess.has("notes")) KiruReminders.start(SB); // pops up due note reminders while the workspace is open
   // start at home — no module selected yet
   currentModule=null;
   updateHeaderForModule();
@@ -618,7 +621,7 @@ function updateHeaderForModule(){
 }
 
 async function setModule(mod){
-  if(mod==="lif"&&!lifAllowed()) return;
+  if(!KiruAccess.has(mod==="lif"?"lif_inventory":"inventory")) return;
   currentModule=mod;
   DB={items:[],pos:[],mros:[],bosPackages:[],deliveries:[],deliveriesReady:false};
   tab="dashboard";
@@ -639,8 +642,8 @@ function goHome(){
 }
 
 /* ============ HOME PAGE ============
-   To add a tool: add a line to its section's tools list below. It then shows inside that section's panel and in search;
-   the home page itself does not get longer. To add a section: add a block with its own cls + a picture in HOME_SCENE. */
+   The sections and tools are listed in access.js; each person sees the ones the admin switched on for them (admin.html).
+   A new section also needs a colour (.door.<id>) and a picture in HOME_SCENE. */
 const HOME_IC={
   box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
   people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.500 2.400 6.500 6"/><path d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.800 3.500 5.500"/>',
@@ -725,47 +728,23 @@ const HOME_SCENE={
       <rect x="676" y="446" width="66" height="84" rx="9" fill="#fff1dc"/><path d="M718 446h15a9 9 0 0 1 9 9v66a9 9 0 0 1-9 9h-15z" fill="#d9a88c"/><path d="M706 462L690 492h12l-4 24 18-32h-12l5-22z" fill="#e2701f"/>`;
   }
 };
-const HOME_WS=[
-  {id:"company",cls:"company",title:"Kiru Workspace",desc:"Company-wide operations across all teams and projects",module:"company",tools:[
-    {ic:"box",nm:"Inventory Manager",ds:"Stock, purchase orders, requisitions & site deliveries",inv:true},
-    {ic:"people",nm:"Sales CRM",ds:"Leads, follow-ups & deals for the sales team",href:"crm.html"},
-    {ic:"invoice",nm:"Invoice Generator",ds:"Draft, issue & track customer invoices",href:"invoice-generator.html"},
-    {ic:"receipt",nm:"Receipt Generator",ds:"Issue payment receipts to customers",href:"receipt-generator.html"},
-    {ic:"check",nm:"Task Management",ds:"Manage your tasks & assign work to the team",href:"task-tracker.html"},
-    {ic:"site",nm:"Site Assessment Manager",ds:"Technical site visits & energy audits",href:"site-assessment-manager.html"},
-    {ic:"pin",nm:"Project Manager",ds:"Materials, costs, labour & maintenance per project",href:"project-site-manager.html"},
-    {ic:"tag",nm:"PPE Register",ds:"Track property, plant & equipment acquired",href:"ppe-register.html"},
-    {ic:"globe",nm:"All On Grant Invoice",ds:"Invoices to All On for the TA grant (USD / NGN)",href:"allon-grant-invoice.html",restricted:true},
-    {ic:"target",nm:"Sales Target Calculator",ds:"Plan sales needed to hit revenue targets",href:"sales-target-calculator.html",restricted:true},
-    {ic:"note",nm:"Notes & Reminders",ds:"Your private notes, with reminders",href:"notes.html"}]},
-  {id:"lif",cls:"lif",title:"LIF Project Manager",desc:"Local Innovation Facility programme, funded by Carbon Trust UK",module:"lif",tools:[
-    {ic:"clip",nm:"Deployment Report",ds:"Commissioning register for Carbon Trust",href:"phase1-deployment-report.html"},
-    {ic:"coins",nm:"Deployment Cost Manager",ds:"Per-site capital cost breakdown",href:"deployment-cost-template.html"},
-    {ic:"clock",nm:"Time Sheet",ds:"Log work days & download period summaries",href:"lif-timesheet.html"},
-    {ic:"globe",nm:"International Invoice Generator",ds:"Overseas claims, with full bank & SWIFT details",href:"lif-intl-invoice.html"}]},
-  {id:"pawa",cls:"pawa",title:"Pawahauz",desc:"Energy-as-a-Service micro-grids for residential buildings",tools:[
-    {ic:"bolt",nm:"Energy Usage Survey",ds:"Resident appliances & time of use, load profile & system sizing",href:"pawahauz-survey.html"},
-    {ic:"chart",nm:"Financial Model",ds:"CAPEX, OPEX, tariff, LCOE, payback & IRR simulator for EaaS systems",href:"pawahauz-finance.html"}]}
-];
-// The LIF Project Manager, and any tool marked restricted:true, are only shown to the people listed in lif-access.js
-function lifAllowed(){return !!(USER&&window.KiruLif&&KiruLif.allowed(USER.email));}
-function homeWs(){
-  if(lifAllowed()) return HOME_WS;
-  return HOME_WS.filter(ws=>ws.module!=="lif").map(ws=>Object.assign({},ws,{tools:ws.tools.filter(t=>!t.restricted)}));
-}
 const RECENT_KEY="kiru_recent_tools_v1";
 function recentGet(){try{return JSON.parse(localStorage.getItem(RECENT_KEY)||"[]");}catch(e){return [];}}
 function recentAdd(id){try{const r=[id].concat(recentGet().filter(x=>x!==id)).slice(0,5);localStorage.setItem(RECENT_KEY,JSON.stringify(r));}catch(e){}}
 function homeToolEl(ws,t,inSearch){
   const did=`data-id="${esc(ws.id+"|"+t.nm)}"`;
-  const act=t.inv?`onclick="recentAdd(this.dataset.id);setModule('${ws.module}')"`:`href="${t.href}" target="_blank" rel="noopener" onclick="recentAdd(this.dataset.id)"`;
+  const act=t.inv?`onclick="recentAdd(this.dataset.id);setModule('company')"`:`href="${t.href}" target="_blank" rel="noopener" onclick="recentAdd(this.dataset.id)"`;
   const tag=t.inv?"button":"a";
   if(inSearch) return `<${tag} class="sr-i" ${did} ${act}>${homeIc(t.ic)}<span>${esc(t.nm)}</span><small>${esc(ws.title)}</small></${tag}>`;
   return `<${tag} class="tool" ${did} ${act}>${homeIc(t.ic)}<span><b>${esc(t.nm)}</b><small>${esc(t.ds)}</small></span></${tag}>`;
 }
 function viewHome(){
   $("tabs").innerHTML="";
-  const first=displayName(USER,true), list=homeWs();
+  const first=displayName(USER,true), list=KiruAccess.homeSections();
+  if(!list.length){
+    $("view").innerHTML=`<div class="hm-top"><div><h1>Hello, ${esc(first)}</h1><p style="max-width:52ch">${KiruAccess.current().suspended?"Your access has been paused. Speak to Ben Okpala if you think this is a mistake.":"No tools have been switched on for you yet. Ask Ben Okpala to give you the ones you need, then reload this page."}</p></div></div>`;
+    return;
+  }
   const h=new Date().getHours(), greet=h<12?"Good morning":h<17?"Good afternoon":"Good evening";
   const today=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   $("view").innerHTML=`
@@ -779,7 +758,7 @@ function viewHome(){
     </div>
     <div class="doors-box"><div class="doors" id="doors" style="--n:${list.length}">
     ${list.map(ws=>`
-      <section class="door ${ws.cls}">
+      <section class="door ${ws.id}">
         <svg class="scene" viewBox="0 0 1000 560" fill="none" aria-hidden="true">${HOME_SCENE[ws.id]?HOME_SCENE[ws.id]():""}</svg>
         <button class="door-h" type="button" aria-expanded="false" aria-controls="door_${ws.id}"><span class="door-t">${esc(ws.title)}</span><span class="door-d">${esc(ws.desc)}</span></button>
         <div class="door-b" id="door_${ws.id}"><div class="tools">${ws.tools.map(t=>homeToolEl(ws,t)).join("")}</div></div>
@@ -789,6 +768,14 @@ function viewHome(){
   homeDoors($("doors"));
   homeSearch(list);
 }
+// Pick up access changes made by the admin when the person comes back to the home page.
+let accessChecked=Date.now();
+document.addEventListener("visibilitychange",async()=>{
+  if(document.hidden||!USER||currentModule||Date.now()-accessChecked<30000) return;
+  accessChecked=Date.now();
+  const before=JSON.stringify(KiruAccess.current()); await KiruAccess.load(SB,USER);
+  if(!currentModule&&USER&&JSON.stringify(KiruAccess.current())!==before) viewHome();
+});
 // Mouse on a wide screen: hover opens a panel, leaving closes it. Touch, keyboard and narrow windows: tap / Enter toggles.
 function homeDoors(box){
   const doors=[...box.querySelectorAll(".door")], wide=window.matchMedia("(min-width:901px)");

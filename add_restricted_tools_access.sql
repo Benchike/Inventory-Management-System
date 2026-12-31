@@ -1,3 +1,5 @@
+-- SUPERSEDED by add_admin_dashboard.sql (access is now set per person in the admin dashboard).
+-- Do NOT run this file again: it would put the old email list back.
 -- ============================================================
 -- ALL ON GRANT INVOICE + SALES TARGET CALCULATOR — RESTRICT ACCESS
 -- Run once in Supabase → SQL Editor → New query. Safe to re-run.

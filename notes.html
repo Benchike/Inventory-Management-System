@@ -167,6 +167,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/idle-timeout.js"></script>
+<script src="/access.js"></script>
 <script src="/notes-reminders.js"></script>
 <script>
 window.KIRU_CONFIG = {
@@ -387,6 +388,7 @@ async function initApp(){
   if(!window.supabase||!window.KIRU_CONFIG){ setSyncBanner("This tool is not configured yet.",false); return; }
   SB=window.supabase.createClient(window.KIRU_CONFIG.SUPABASE_URL,window.KIRU_CONFIG.SUPABASE_ANON_KEY);
   const {data:{session}}=await SB.auth.getSession();
+  if(session && !(await KiruAccess.guard(SB,session.user,"notes"))) return;
   if(!session){ setSyncBanner("Not signed in — sign in from the main Kiru app in another tab, then reload this page to use your notes.",false); return; }
   synced=true;
   await pull();

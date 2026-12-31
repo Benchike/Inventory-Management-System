@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/idle-timeout.js"></script>
+<script src="/access.js"></script>
 <script src="/autosuggest.js" defer></script>
 <script>
 window.KIRU_CONFIG = {
@@ -944,6 +945,7 @@ async function init(){
   else {
     SB=window.supabase.createClient(window.KIRU_CONFIG.SUPABASE_URL,window.KIRU_CONFIG.SUPABASE_ANON_KEY);
     const {data:{session}}=await SB.auth.getSession();
+  if(session && !(await KiruAccess.guard(SB,session.user,"pawahauz_survey"))) return;
     if(session){ synced=true; userEmail=(session.user&&session.user.email)||""; }
     else {
       const code=(new URLSearchParams(location.search).get("code")||"").trim();
