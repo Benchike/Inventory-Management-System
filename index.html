@@ -152,43 +152,67 @@
   .userchip button{font-family:inherit;font-size:.72rem;font-weight:700;color:var(--blue-deep);background:none;border:none;cursor:pointer;padding:0}
   .syncdot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
   .syncdot.off{background:var(--amber)}
-  /* ---- home page ---- */
-  .hm{max-width:1180px;margin:0 auto}
-  .hero{position:relative;overflow:hidden;border-radius:22px;padding:30px 32px;color:#fff;background:linear-gradient(135deg,#021431 0%,#06284f 55%,#0a4a8a 100%);box-shadow:var(--card-shadow)}
-  .hero:after{content:"";position:absolute;right:-90px;top:-110px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(0,164,255,.45),transparent 65%);pointer-events:none}
-  [data-theme="dark"] .hero{background:linear-gradient(135deg,#0a1c38 0%,#0b2a52 60%,#0d3f78 100%);border:1px solid var(--line)}
-  .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;position:relative;z-index:1}
-  .hero h1{font-size:1.65rem;font-weight:800;letter-spacing:-.03em;line-height:1.2}
-  .hero p{font-size:.86rem;color:rgba(255,255,255,.72);margin-top:6px;max-width:520px}
-  .hero-date{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:7px 13px;border-radius:999px;white-space:nowrap}
-  .searchbox{position:relative;margin-top:22px;max-width:560px;z-index:1}
-  .searchbox svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#6a7685;pointer-events:none}
-  .searchbox input{width:100%;font-family:inherit;font-size:.95rem;font-weight:500;padding:14px 16px 14px 44px;border-radius:14px;border:2px solid transparent;background:#fff;color:#021431;outline:none;box-shadow:0 10px 30px -14px rgba(0,0,0,.5)}
-  .searchbox input:focus{border-color:var(--blue)}
-  .recent{margin-top:26px}
-  .sect-label{font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
-  .chips{display:flex;gap:10px;flex-wrap:wrap}
-  .chip{display:inline-flex;align-items:center;gap:8px;font-family:inherit;font-size:.8rem;font-weight:700;color:var(--text);background:var(--card-bg);border:1px solid var(--line);border-radius:999px;padding:8px 15px 8px 10px;text-decoration:none;cursor:pointer;transition:border-color .15s,transform .15s}
-  .chip:hover{border-color:var(--blue);transform:translateY(-1px)}
-  .chip .ic{font-size:1rem;line-height:1}
-  .ws{margin-top:34px;--acc:var(--blue);--acc-bg:rgba(0,164,255,.12)}
-  .ws.lif{--acc:var(--green);--acc-bg:rgba(31,170,107,.14)}
-  .ws.pawa{--acc:var(--amber);--acc-bg:rgba(224,138,30,.15)}
-  .ws-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-left:14px;border-left:4px solid var(--acc)}
-  .ws-head h2{font-size:1.15rem;font-weight:800;letter-spacing:-.02em}
-  .ws-head p{font-size:.78rem;color:var(--muted);margin-top:1px}
-  .ws-count{margin-left:auto;font-size:.68rem;font-weight:800;color:var(--acc);background:var(--acc-bg);padding:4px 11px;border-radius:999px;white-space:nowrap}
-  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-  .tile{display:flex;align-items:flex-start;gap:14px;text-align:left;font-family:inherit;color:inherit;background:var(--card-bg);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;cursor:pointer;box-shadow:var(--card-shadow);transition:border-color .15s,transform .15s,box-shadow .15s}
-  .tile:hover,.tile:focus-visible{border-color:var(--acc);transform:translateY(-2px);box-shadow:0 18px 40px -24px var(--acc);outline:none}
-  .tile .tic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;background:var(--acc-bg)}
-  .tile .tt{min-width:0;flex:1}
-  .tile .tn{font-size:.9rem;font-weight:800;letter-spacing:-.01em;color:var(--text)}
-  .tile .td{font-size:.76rem;color:var(--muted);margin-top:3px;line-height:1.45}
-  .tile .arr{flex:none;align-self:center;width:18px;height:18px;color:var(--muted);opacity:0;transform:translateX(-4px);transition:.15s}
-  .tile:hover .arr,.tile:focus-visible .arr{opacity:1;transform:none;color:var(--acc)}
-  .empty-search{display:none;text-align:center;padding:48px 10px;color:var(--muted);font-size:.9rem}
-  @media(max-width:640px){.hero{padding:22px 20px}.hero h1{font-size:1.35rem}.tiles{grid-template-columns:1fr}}
+  /* ---- home page: one illustrated panel ("door") per section; its tools appear on hover (PC) or tap (touch) ---- */
+  .hm-top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px 32px;flex-wrap:wrap;margin:24px 0 22px}
+  .hm-top h1{font-size:clamp(1.7rem,3.1vw,2.7rem);font-weight:800;letter-spacing:-.035em;line-height:1.08}
+  .hm-top p{font-size:.95rem;color:var(--muted);margin-top:7px}
+  .searchbox{position:relative;flex:0 1 430px;min-width:0;z-index:30}
+  .searchbox>svg{position:absolute;left:16px;top:25px;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
+  .searchbox input{font-size:1rem;font-weight:500;height:50px;padding:0 16px 0 46px;border-radius:14px;background:var(--card-bg);box-shadow:var(--card-shadow)}
+  .sr{position:absolute;left:0;right:0;top:58px;background:var(--card-bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 60px -24px rgba(2,20,49,.5);padding:8px;max-height:min(430px,60vh);overflow:auto}
+  .sr[hidden]{display:none}
+  .sr-h{font-size:.8rem;font-weight:600;color:var(--muted);padding:6px 10px 8px}
+  .sr-i{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:none;border-radius:10px;background:none;color:var(--text);font-family:inherit;font-size:.9rem;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}
+  .sr-i svg{flex:none;width:20px;height:20px;color:var(--blue-deep)}
+  .sr-i span{flex:1;min-width:0}
+  .sr-i small{flex:none;font-size:.76rem;font-weight:500;color:var(--muted)}
+  .sr-i:hover,.sr-i:focus-visible,.sr-i.on{background:var(--soft);outline:none}
+  .doors-box{container-type:inline-size}
+  .doors{--gap:14px;--h:clamp(490px,calc(100vh - 274px),680px);display:flex;gap:var(--gap);height:var(--h)}
+  .door{--top:#04305f;--mid:#0b63b0;--low:#38b2f6;--scrim:3,33,70;--tint:#8fd6ff;position:relative;flex:1 1 0;min-width:0;overflow:hidden;border-radius:26px;color:#fff;background:linear-gradient(180deg,var(--top),var(--mid) 52%,var(--low));box-shadow:0 26px 54px -34px rgba(2,20,49,.75);transition:flex-grow .5s cubic-bezier(.22,.8,.24,1)}
+  .door.lif{--top:#04372b;--mid:#0d7355;--low:#7fcf9b;--scrim:3,42,33;--tint:#9ff0c4}
+  .door.pawa{--top:#4a1a2c;--mid:#b8482f;--low:#ffb454;--scrim:54,18,30;--tint:#ffd08a}
+  .door.open{flex-grow:3}
+  .door .scene{position:absolute;left:50%;bottom:0;height:min(560px,calc((var(--h) - 185px) * 1.34));aspect-ratio:1000/560;transform:translateX(-50%);pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+  .door::before{content:"";position:absolute;inset:0;z-index:1;background:rgba(var(--scrim),.84);opacity:0;transition:opacity .35s;pointer-events:none}
+  .door.open::before{opacity:1}
+  .door-h{position:relative;z-index:2;display:block;width:100%;padding:28px 28px 0;border:none;background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer}
+  .door-h::after{content:"";position:absolute;left:0;top:0;width:100%;height:700px}
+  .door.open .door-h::after{height:100%}
+  .door-h:focus-visible{outline:none}
+  .door:has(.door-h:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+  .door-t{display:block;font-size:clamp(1.3rem,2vw,1.95rem);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+  .door-d{display:block;font-size:.9rem;font-weight:500;line-height:1.45;color:rgba(255,255,255,.86);margin-top:8px;max-width:34ch;transition:opacity .2s}
+  .doors:has(.open) .door:not(.open) .door-d{opacity:0}
+  .door.open .door-d{max-width:none}
+  .door-n{position:absolute;z-index:2;left:24px;bottom:24px;font-size:.84rem;font-weight:700;color:#fff;background:rgba(var(--scrim),.8);padding:8px 14px;border-radius:999px;pointer-events:none;transition:opacity .2s}
+  .door.open .door-n{opacity:0}
+  /* the list is laid out at its final width from the start, so nothing re-wraps while the panel widens */
+  .door-b{position:absolute;z-index:2;left:0;top:112px;bottom:0;width:calc((100cqw - (var(--n) - 1) * var(--gap)) * 3 / (var(--n) + 2));padding:0 18px 18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .2s,transform .3s,visibility 0s .2s}
+  .door.open .door-b{opacity:1;visibility:visible;transform:none;transition:opacity .3s .14s,transform .4s .14s,visibility 0s}
+  .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:4px}
+  .tool{display:flex;align-items:flex-start;gap:13px;min-width:0;padding:12px;border:none;border-radius:14px;background:none;color:#fff;font-family:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:background .15s,color .15s}
+  .tool svg{flex:none;width:24px;height:24px;margin-top:1px;color:var(--tint);transition:color .15s}
+  .tool span{min-width:0}
+  .tool b{display:block;font-size:.95rem;font-weight:700;line-height:1.3}
+  .tool small{display:block;font-size:.8rem;line-height:1.4;color:rgba(255,255,255,.76);margin-top:2px}
+  .tool:hover,.tool:focus-visible{background:#fff;color:#021431;outline:none}
+  .tool:hover svg,.tool:focus-visible svg{color:var(--mid)}
+  .tool:hover small,.tool:focus-visible small{color:#4a5a70}
+  @media(max-width:900px){
+    .searchbox{flex:1 1 100%}
+    .doors{flex-direction:column;height:auto}
+    .door{flex:none;border-radius:22px;min-height:178px}
+    .door .scene{height:190px;left:auto;right:-100px;transform:none;-webkit-mask-image:linear-gradient(90deg,transparent 18%,#000 46%);mask-image:linear-gradient(90deg,transparent 18%,#000 46%)}
+    .door:not(.open) .door-d{max-width:min(60%,34ch)}
+    .doors:has(.open) .door:not(.open) .door-d{opacity:1}
+    .door-h{padding:22px 20px 0}
+    .door-h::after{height:178px}
+    .door-n{left:18px;bottom:18px}
+    .door-b{position:relative;top:auto;bottom:auto;width:auto;padding:0 8px;max-height:0;overflow:hidden}
+    .door.open .door-b{max-height:none;padding:14px 8px 12px}
+  }
+  @media(prefers-reduced-motion:reduce){.door,.door *,.door::before{transition:none!important}}
   .homebrand{font-weight:800;font-size:1rem;letter-spacing:-.02em}
   .homebrand span{display:block;font-size:.72rem;font-weight:500;color:var(--muted);margin-top:2px}
   .mod-label{font-size:.72rem;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--muted);white-space:nowrap}
@@ -614,27 +638,114 @@ function goHome(){
   viewHome();
 }
 
+/* ============ HOME PAGE ============
+   To add a tool: add a line to its section's tools list below. It then shows inside that section's panel and in search;
+   the home page itself does not get longer. To add a section: add a block with its own cls + a picture in HOME_SCENE. */
+const HOME_IC={
+  box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.500 2.400 6.500 6"/><path d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.800 3.500 5.500"/>',
+  invoice:'<path d="M14 3H6a1.500 1.500 0 0 0-1.500 1.500v15A1.500 1.500 0 0 0 6 21h12a1.500 1.500 0 0 0 1.500-1.500V8.500z"/><path d="M14 3v5.500h5.500M8.500 13h7M8.500 17h4.500"/>',
+  receipt:'<path d="M5 3v18l2.300-1.600L9.700 21l2.300-1.600 2.300 1.600 2.400-1.600L19 21V3z"/><path d="M9 8h6M9 12h6"/>',
+  check:'<rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M8 12.300l2.800 2.700L16 9.300"/>',
+  site:'<path d="M3 21h18M5 21V10l7-6 7 6v11"/><path d="M12.800 9.500L10 14h4l-2.800 4.500"/>',
+  pin:'<path d="M12 21.500s7-6.200 7-11.500a7 7 0 0 0-14 0c0 5.300 7 11.500 7 11.500z"/><circle cx="12" cy="10" r="2.600"/>',
+  tag:'<path d="M3 11.500V4.500A1.500 1.500 0 0 1 4.500 3h7L21 12.500 12.500 21z"/><circle cx="7.800" cy="7.800" r="1.300"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.800 2.600 4 5.600 4 9s-1.200 6.400-4 9c-2.800-2.600-4-5.600-4-9s1.200-6.400 4-9z"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  note:'<path d="M20 14V5.500A1.500 1.500 0 0 0 18.500 4h-13A1.500 1.500 0 0 0 4 5.500v13A1.500 1.500 0 0 0 5.500 20H14z"/><path d="M14 20v-6h6M8 9h8M8 13h3"/>',
+  clip:'<rect x="4.500" y="4.500" width="15" height="17" rx="2"/><path d="M9 4.500V3h6v3H9zM8.500 11.500h7M8.500 16h5"/>',
+  coins:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.700 3.600 3 8 3s8-1.300 8-3V6M4 12v6c0 1.700 3.600 3 8 3s8-1.300 8-3v-6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.300l3.500 2"/>',
+  bolt:'<path d="M13 2.500L4.500 14H11l-1 7.500L19.500 10H13z"/>',
+  chart:'<path d="M3.500 3.500v17h17"/><path d="M7.500 15l4-4.500 3 2.500 5-6.500"/>',
+  tool:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/>'
+};
+const homeIc=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HOME_IC[k]||HOME_IC.tool}</svg>`;
+
+// Section pictures. 1000 x 560, anchored to the bottom centre; a closed panel shows roughly the middle 450.
+const HOME_SCENE={
+  // Kiru Workspace: the yard, with the warehouse behind a solar array
+  company(){
+    const panel=(x,y,s)=>{
+      const w=210*s,h=104*s,k=46*s; let g="";
+      for(let i=1;i<5;i++) g+=`M${x+k+(w-k)*i/5} ${y}L${x+w*i/5} ${y+h}`;
+      for(let j=1;j<3;j++) g+=`M${x+k*(1-j/3)} ${y+h*j/3}L${x+w} ${y+h*j/3}`;
+      return `<path d="M${x+w*.3} ${y+h}v${34*s}M${x+w*.78} ${y+h}v${34*s}" stroke="#021d3d" stroke-width="${7*s}"/>
+        <path d="M${x+k} ${y}H${x+w}V${y+h}H${x}z" fill="url(#hs1)"/><path d="M${x+k} ${y}H${x+k+(w-k)*.42}L${x+w*.2} ${y+h}H${x}z" fill="#fff" opacity=".12"/>
+        <path d="${g}" stroke="#8fd6ff" stroke-width="${2*s}" opacity=".75"/><path d="M${x+k} ${y}H${x+w}V${y+h}H${x}z" fill="none" stroke="#d8f1ff" stroke-width="${3.5*s}" stroke-linejoin="round"/>`;
+    };
+    let ribs=""; for(let i=0;i<13;i++) ribs+=`M${372+i*22} 262v128`;
+    return `<defs><linearGradient id="hs1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0c58a6"/><stop offset="1" stop-color="#04264f"/></linearGradient></defs>
+      <circle cx="668" cy="196" r="62" fill="#ffe9a8"/><circle cx="668" cy="196" r="96" fill="#ffe9a8" opacity=".2"/>
+      <path d="M0 366C120 300 220 330 330 306s240 30 360-4 210-6 310 26v232H0z" fill="#2389d3" opacity=".75"/>
+      <path d="M350 262L505 200 660 262V396H350z" fill="#eaf6ff"/><path d="M505 200L660 262V396H540V214z" fill="#bfe0f7"/><path d="M336 266L505 196 674 266" fill="none" stroke="#04305f" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${ribs}" stroke="#04305f" stroke-width="1.500" opacity=".12"/>
+      <path d="M446 302H564V396H446z" fill="#04305f"/><path d="M446 302H564V334H446z" fill="#00a4ff"/>
+      <path d="M462 356h38v40h-38zM504 366h34v30h-34z" fill="#ffc46b"/><path d="M477 356h8v14h-8zM517 366h8v11h-8z" fill="#b8742a"/>
+      <path d="M0 392C200 372 420 398 620 386s280-8 380 2v172H0z" fill="#0a4f92"/>
+      ${panel(60,404,.8)}${panel(250,404,.8)}${panel(560,404,.8)}${panel(750,404,.8)}
+      <path d="M0 500C240 478 520 508 1000 486v74H0z" fill="#053a70"/>
+      ${panel(130,432,1)}${panel(395,432,1)}${panel(660,432,1)}`;
+  },
+  // LIF Project Manager: deployment sites across the hills
+  lif(){
+    const home=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M8 0H112V-62H8z" fill="${c||"#fff6e0"}"/><path d="M72 0H112V-62H72z" fill="#04372b" opacity=".16"/>
+      <path d="M-4-60L26-106H100L124-60z" fill="#0a3d5c"/><path d="M50-106L38-60M75-106L81-60M12-83H112" stroke="#9fe0ff" stroke-width="2.500"/><path d="M-4-60L26-106H100L124-60z" fill="none" stroke="#e5fff1" stroke-width="3.500" stroke-linejoin="round"/>
+      <path d="M22 0V-36H44V0z" fill="#0d5a43"/><path d="M80-42H98V-24H80z" fill="#ffd977"/></g>`;
+    const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 0V-34H4V0z" fill="#3b2a1c"/><circle cx="0" cy="-54" r="28" fill="#0a5b41"/><path d="M0-82a28 28 0 0 1 0 56a40 40 0 0 0 0-56z" fill="#04372b" opacity=".45"/></g>`;
+    const flag=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="2" rx="20" ry="6" fill="#04372b" opacity=".35"/><path d="M0 0C-26-34-30-46-30-60a30 30 0 0 1 60 0C30-46 26-34 0 0z" fill="#ffd34d"/><path d="M0 0C26-34 30-46 30-60A30 30 0 0 0 8-89C22-60 14-30 0 0z" fill="#e79a1c" opacity=".7"/><circle cx="0" cy="-60" r="12" fill="#04372b"/></g>`;
+    return `<circle cx="352" cy="214" r="46" fill="#eafff0" opacity=".9"/>
+      <path d="M0 300C130 210 230 300 350 262s210-92 330-30 210-20 320 24v304H0z" fill="#4fb386"/>
+      <path d="M0 356C150 290 300 372 460 330s260-56 540 10v220H0z" fill="#26936a"/>
+      ${home(560,350,.62)}${tree(536,352,.6)}${tree(655,346,.7)}${flag(598,276,.62)}
+      <path d="M0 420C180 350 330 400 520 408s300-50 480-10v162H0z" fill="#137a57"/>
+      ${home(352,408,.95,"#ffe8bd")}${tree(330,408,.95)}${tree(490,416,.8)}${home(800,398,.9)}${tree(780,402,1)}${home(120,398,.9)}${tree(250,400,1)}${flag(410,300,.8)}
+      <path d="M0 500C220 440 420 500 610 476s260-30 390 0v84H0z" fill="#08523c"/>
+      <path d="M470 560C500 520 640 508 610 476c-14-16-60-24-74-66h10c22 38 100 38 112 70 16 40-50 48-62 80z" fill="#f3e3b4"/>`;
+  },
+  // Pawahauz: an apartment block at dusk with its own power on the roof
+  pawa(){
+    let win=""; const lit=[1,1,0,1, 0,1,1,1, 1,0,1,1, 1,1,1,0, 1,1,0,1];
+    for(let r=0;r<5;r++) for(let c=0;c<4;c++){
+      const x=386+c*47,y=236+r*56,on=lit[r*4+c];
+      win+=`<path d="M${x} ${y}h30v34h-30z" fill="${on?"#ffdf8a":"#5b2438"}"/>${on?`<path d="M${x} ${y}h30v9h-30z" fill="#fff6d6"/>`:""}<path d="M${x-4} ${y+34}h38v5h-38z" fill="#7a3040"/>`;
+    }
+    let side=""; for(let r=0;r<5;r++) side+=`<path d="M594 ${240+r*56}l34 8v32l-34-4z" fill="${r%2?"#5b2438":"#f5b553"}"/>`;
+    const far=(x,w,h,c)=>`<path d="M${x} 560V${560-h}h${w}V560z" fill="${c}"/>`;
+    let fw=""; [[120,250],[166,250],[120,306],[166,362],[760,290],[806,346],[806,290],[852,402],[256,376],[696,390]].forEach(p=>{fw+=`<path d="M${p[0]} ${p[1]}h20v24h-20z" fill="#ffcf73" opacity=".85"/>`;});
+    return `<circle cx="640" cy="250" r="88" fill="#ffe0a0"/><circle cx="640" cy="250" r="134" fill="#ffe0a0" opacity=".2"/>
+      ${far(20,90,230,"#d9693f")}${far(300,110,250,"#d9693f")}${far(640,100,210,"#d9693f")}${far(900,100,260,"#d9693f")}
+      ${far(100,110,340,"#93343a")}${far(236,80,216,"#93343a")}${far(740,150,310,"#93343a")}${far(676,60,200,"#93343a")}${fw}
+      <path d="M362 560V206H582V560z" fill="#f4e4d6"/><path d="M582 206L650 226V560H582z" fill="#a9504a"/>${side}${win}
+      <path d="M352 196H586L656 218V232L584 212H352z" fill="#4a1a2c"/>
+      <path d="M392 196L420 142H572L560 196z" fill="#1b3f72"/><path d="M430 196L456 142M472 196L494 142M516 196L533 142M406 169H566" stroke="#a5d8ff" stroke-width="2.500"/><path d="M392 196L420 142H572L560 196z" fill="none" stroke="#fff1dc" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M0 520H1000V560H0z" fill="#33101f"/>
+      <path d="M444 560V512H500V560z" fill="#4a1a2c"/><path d="M448 516h22v44h-22zM474 516h22v44h-22z" fill="#ffdf8a"/>
+      <path d="M582 494C620 494 650 512 690 512" fill="none" stroke="#33101f" stroke-width="5"/>
+      <rect x="676" y="446" width="66" height="84" rx="9" fill="#fff1dc"/><path d="M718 446h15a9 9 0 0 1 9 9v66a9 9 0 0 1-9 9h-15z" fill="#d9a88c"/><path d="M706 462L690 492h12l-4 24 18-32h-12l5-22z" fill="#e2701f"/>`;
+  }
+};
 const HOME_WS=[
   {id:"company",cls:"company",title:"Kiru Workspace",desc:"Company-wide operations across all teams and projects",module:"company",tools:[
-    {ic:"📦",nm:"Inventory Manager",ds:"Stock, purchase orders, requisitions & site deliveries",inv:true},
-    {ic:"🤝",nm:"Sales CRM",ds:"Leads, follow-ups & deals for the sales team",href:"crm.html"},
-    {ic:"🧾",nm:"Invoice Generator",ds:"Draft, issue & track customer invoices",href:"invoice-generator.html"},
-    {ic:"🧾",nm:"Receipt Generator",ds:"Issue payment receipts to customers",href:"receipt-generator.html"},
-    {ic:"✅",nm:"Task Management",ds:"Manage your tasks & assign work to the team",href:"task-tracker.html"},
-    {ic:"🏗️",nm:"Site Assessment Manager",ds:"Technical site visits & energy audits",href:"site-assessment-manager.html"},
-    {ic:"📍",nm:"Project Manager",ds:"Materials, costs, labour & maintenance per project",href:"project-site-manager.html"},
-    {ic:"🏷️",nm:"PPE Register",ds:"Track property, plant & equipment acquired",href:"ppe-register.html"},
-    {ic:"🌍",nm:"All On Grant Invoice",ds:"Invoices to All On for the TA grant (USD / NGN)",href:"allon-grant-invoice.html",restricted:true},
-    {ic:"🎯",nm:"Sales Target Calculator",ds:"Plan sales needed to hit revenue targets",href:"sales-target-calculator.html",restricted:true},
-    {ic:"📝",nm:"Notes & Reminders",ds:"Your private notes, with reminders",href:"notes.html"}]},
+    {ic:"box",nm:"Inventory Manager",ds:"Stock, purchase orders, requisitions & site deliveries",inv:true},
+    {ic:"people",nm:"Sales CRM",ds:"Leads, follow-ups & deals for the sales team",href:"crm.html"},
+    {ic:"invoice",nm:"Invoice Generator",ds:"Draft, issue & track customer invoices",href:"invoice-generator.html"},
+    {ic:"receipt",nm:"Receipt Generator",ds:"Issue payment receipts to customers",href:"receipt-generator.html"},
+    {ic:"check",nm:"Task Management",ds:"Manage your tasks & assign work to the team",href:"task-tracker.html"},
+    {ic:"site",nm:"Site Assessment Manager",ds:"Technical site visits & energy audits",href:"site-assessment-manager.html"},
+    {ic:"pin",nm:"Project Manager",ds:"Materials, costs, labour & maintenance per project",href:"project-site-manager.html"},
+    {ic:"tag",nm:"PPE Register",ds:"Track property, plant & equipment acquired",href:"ppe-register.html"},
+    {ic:"globe",nm:"All On Grant Invoice",ds:"Invoices to All On for the TA grant (USD / NGN)",href:"allon-grant-invoice.html",restricted:true},
+    {ic:"target",nm:"Sales Target Calculator",ds:"Plan sales needed to hit revenue targets",href:"sales-target-calculator.html",restricted:true},
+    {ic:"note",nm:"Notes & Reminders",ds:"Your private notes, with reminders",href:"notes.html"}]},
   {id:"lif",cls:"lif",title:"LIF Project Manager",desc:"Local Innovation Facility programme, funded by Carbon Trust UK",module:"lif",tools:[
-    {ic:"📋",nm:"Deployment Report",ds:"Commissioning register for Carbon Trust",href:"phase1-deployment-report.html"},
-    {ic:"💰",nm:"Deployment Cost Manager",ds:"Per-site capital cost breakdown",href:"deployment-cost-template.html"},
-    {ic:"🕒",nm:"Time Sheet",ds:"Log work days & download period summaries",href:"lif-timesheet.html"},
-    {ic:"🌍",nm:"International Invoice Generator",ds:"Overseas claims, with full bank & SWIFT details",href:"lif-intl-invoice.html"}]},
+    {ic:"clip",nm:"Deployment Report",ds:"Commissioning register for Carbon Trust",href:"phase1-deployment-report.html"},
+    {ic:"coins",nm:"Deployment Cost Manager",ds:"Per-site capital cost breakdown",href:"deployment-cost-template.html"},
+    {ic:"clock",nm:"Time Sheet",ds:"Log work days & download period summaries",href:"lif-timesheet.html"},
+    {ic:"globe",nm:"International Invoice Generator",ds:"Overseas claims, with full bank & SWIFT details",href:"lif-intl-invoice.html"}]},
   {id:"pawa",cls:"pawa",title:"Pawahauz",desc:"Energy-as-a-Service micro-grids for residential buildings",tools:[
-    {ic:"⚡",nm:"Energy Usage Survey",ds:"Resident appliances & time of use, load profile & system sizing",href:"pawahauz-survey.html"},
-    {ic:"💹",nm:"Financial Model",ds:"CAPEX, OPEX, tariff, LCOE, payback & IRR simulator for EaaS systems",href:"pawahauz-finance.html"}]}
+    {ic:"bolt",nm:"Energy Usage Survey",ds:"Resident appliances & time of use, load profile & system sizing",href:"pawahauz-survey.html"},
+    {ic:"chart",nm:"Financial Model",ds:"CAPEX, OPEX, tariff, LCOE, payback & IRR simulator for EaaS systems",href:"pawahauz-finance.html"}]}
 ];
 // The LIF Project Manager, and any tool marked restricted:true, are only shown to the people listed in lif-access.js
 function lifAllowed(){return !!(USER&&window.KiruLif&&KiruLif.allowed(USER.email));}
@@ -645,52 +756,77 @@ function homeWs(){
 const RECENT_KEY="kiru_recent_tools_v1";
 function recentGet(){try{return JSON.parse(localStorage.getItem(RECENT_KEY)||"[]");}catch(e){return [];}}
 function recentAdd(id){try{const r=[id].concat(recentGet().filter(x=>x!==id)).slice(0,5);localStorage.setItem(RECENT_KEY,JSON.stringify(r));}catch(e){}}
-function homeToolEl(ws,t,compact){
-  const id=ws.id+"|"+t.nm, did=`data-id="${esc(id)}"`, dq=`data-q="${esc((t.nm+" "+t.ds+" "+ws.title).toLowerCase())}"`;
+function homeToolEl(ws,t,inSearch){
+  const did=`data-id="${esc(ws.id+"|"+t.nm)}"`;
   const act=t.inv?`onclick="recentAdd(this.dataset.id);setModule('${ws.module}')"`:`href="${t.href}" target="_blank" rel="noopener" onclick="recentAdd(this.dataset.id)"`;
   const tag=t.inv?"button":"a";
-  if(compact) return `<${tag} class="chip" ${did} ${act}><span class="ic">${t.ic}</span>${esc(t.nm)}</${tag}>`;
-  return `<${tag} class="tile" ${did} ${dq} ${act}><span class="tic">${t.ic}</span><span class="tt"><span class="tn">${esc(t.nm)}</span><div class="td">${esc(t.ds)}</div></span>
-    <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></${tag}>`;
+  if(inSearch) return `<${tag} class="sr-i" ${did} ${act}>${homeIc(t.ic)}<span>${esc(t.nm)}</span><small>${esc(ws.title)}</small></${tag}>`;
+  return `<${tag} class="tool" ${did} ${act}>${homeIc(t.ic)}<span><b>${esc(t.nm)}</b><small>${esc(t.ds)}</small></span></${tag}>`;
 }
 function viewHome(){
   $("tabs").innerHTML="";
-  const first=displayName(USER,true);
+  const first=displayName(USER,true), list=homeWs();
   const h=new Date().getHours(), greet=h<12?"Good morning":h<17?"Good afternoon":"Good evening";
-  const today=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
-  const byId={}; homeWs().forEach(ws=>ws.tools.forEach(t=>{ if(!byId[ws.id+"|"+t.nm]) byId[ws.id+"|"+t.nm]={ws,t}; }));
-  const recent=recentGet().filter(id=>byId[id]).map(id=>homeToolEl(byId[id].ws,byId[id].t,true)).join("");
+  const today=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   $("view").innerHTML=`
-  <div class="hm">
-    <div class="hero">
-      <div class="hero-top">
-        <div><h1>${greet}, ${esc(first)} 👋</h1><p>Everything for Kiru Energy in one place. Search for a tool or pick a workspace below.</p></div>
-        <div class="hero-date">${today}</div>
-      </div>
-      <div class="searchbox">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="homeSearch" type="search" placeholder="Search tools — invoice, receipt, survey…" autocomplete="off" aria-label="Search tools">
+    <div class="hm-top">
+      <div><h1>${greet}, ${esc(first)}</h1><p>${today}</p></div>
+      <div class="searchbox" id="homeSearchBox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="homeSearch" type="search" placeholder="Find a tool" autocomplete="off" aria-label="Find a tool" data-noresume>
+        <div class="sr" id="homeResults" hidden></div>
       </div>
     </div>
-    ${recent?`<div class="recent" id="recentBox"><div class="sect-label">Recently used</div><div class="chips">${recent}</div></div>`:""}
-    <div id="wsList">
-    ${homeWs().map(ws=>`
-      <section class="ws ${ws.cls}" data-ws>
-        <div class="ws-head"><div><h2>${esc(ws.title)}</h2><p>${esc(ws.desc)}</p></div><span class="ws-count">${ws.tools.length} ${ws.tools.length===1?"tool":"tools"}</span></div>
-        <div class="tiles">${ws.tools.map(t=>homeToolEl(ws,t,false)).join("")}</div>
+    <div class="doors-box"><div class="doors" id="doors" style="--n:${list.length}">
+    ${list.map(ws=>`
+      <section class="door ${ws.cls}">
+        <svg class="scene" viewBox="0 0 1000 560" fill="none" aria-hidden="true">${HOME_SCENE[ws.id]?HOME_SCENE[ws.id]():""}</svg>
+        <button class="door-h" type="button" aria-expanded="false" aria-controls="door_${ws.id}"><span class="door-t">${esc(ws.title)}</span><span class="door-d">${esc(ws.desc)}</span></button>
+        <div class="door-b" id="door_${ws.id}"><div class="tools">${ws.tools.map(t=>homeToolEl(ws,t)).join("")}</div></div>
+        <span class="door-n">${ws.tools.length} ${ws.tools.length===1?"tool":"tools"}</span>
       </section>`).join("")}
-    </div>
-    <div class="empty-search" id="homeEmpty">No tools match your search.</div>
-  </div>`;
-  $("homeSearch").addEventListener("input",e=>{
-    const q=e.target.value.trim().toLowerCase(); let any=false;
-    document.querySelectorAll("#wsList [data-ws]").forEach(sec=>{
-      let n=0; sec.querySelectorAll(".tile").forEach(t=>{const m=!q||t.dataset.q.includes(q);t.style.display=m?"":"none";if(m)n++;});
-      sec.style.display=n?"":"none"; if(n) any=true;
-    });
-    const rb=$("recentBox"); if(rb) rb.style.display=q?"none":"";
-    $("homeEmpty").style.display=any?"none":"block";
+    </div></div>`;
+  homeDoors($("doors"));
+  homeSearch(list);
+}
+// Mouse on a wide screen: hover opens a panel, leaving closes it. Touch, keyboard and narrow windows: tap / Enter toggles.
+function homeDoors(box){
+  const doors=[...box.querySelectorAll(".door")], wide=window.matchMedia("(min-width:901px)");
+  let timer=null, mouse=false;
+  const open=d=>{clearTimeout(timer);doors.forEach(x=>{x.classList.toggle("open",x===d);x.querySelector(".door-h").setAttribute("aria-expanded",x===d);});};
+  doors.forEach(d=>{
+    const head=d.querySelector(".door-h");
+    d.addEventListener("pointerenter",e=>{ if(e.pointerType!=="mouse"||!wide.matches) return; clearTimeout(timer); timer=setTimeout(()=>open(d),80); });
+    head.addEventListener("pointerdown",e=>{mouse=e.pointerType==="mouse";});
+    head.addEventListener("click",e=>{ const hovering=e.detail>0&&mouse&&wide.matches; open(!hovering&&d.classList.contains("open")?null:d); });
   });
+  box.addEventListener("pointerleave",e=>{ if(e.pointerType!=="mouse"||!wide.matches) return; clearTimeout(timer); timer=setTimeout(()=>{ if(!box.querySelector(":focus-visible")) open(null); },260); });
+  box.addEventListener("keydown",e=>{ if(e.key!=="Escape") return; const d=box.querySelector(".door.open"); if(d){open(null);d.querySelector(".door-h").focus();} });
+}
+// Typing lists matching tools from every section; an empty box lists the ones used recently.
+function homeSearch(list){
+  const inp=$("homeSearch"), out=$("homeResults"), box=$("homeSearchBox");
+  const all=list.flatMap(ws=>ws.tools.map(t=>({ws,t,id:ws.id+"|"+t.nm,q:(t.nm+" "+t.ds+" "+ws.title).toLowerCase()})));
+  let sel=-1;
+  const items=()=>[...out.querySelectorAll(".sr-i")];
+  const mark=i=>{const a=items();sel=a.length?(i+a.length)%a.length:-1;a.forEach((x,k)=>x.classList.toggle("on",k===sel));if(a[sel])a[sel].scrollIntoView({block:"nearest"});};
+  const show=()=>{
+    const q=inp.value.trim().toLowerCase();
+    const hits=q?all.filter(x=>q.split(/\s+/).every(w=>x.q.includes(w))).sort((a,b)=>b.t.nm.toLowerCase().includes(q)-a.t.nm.toLowerCase().includes(q))
+                :recentGet().map(id=>all.find(x=>x.id===id)).filter(Boolean);
+    out.innerHTML=hits.length?(q?"":'<div class="sr-h">Recently used</div>')+hits.map(x=>homeToolEl(x.ws,x.t,true)).join(""):(q?'<div class="sr-h">No tool matches that. Try another word.</div>':"");
+    out.hidden=!out.innerHTML; sel=-1; if(q&&hits.length) mark(0);
+  };
+  const hide=()=>{out.hidden=true;};
+  inp.addEventListener("focus",show);
+  inp.addEventListener("click",show);
+  inp.addEventListener("input",show);
+  inp.addEventListener("keydown",e=>{
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(out.hidden) show(); mark(sel<0?(e.key==="ArrowDown"?0:-1):sel+(e.key==="ArrowDown"?1:-1)); }
+    else if(e.key==="Enter"){ const a=items()[sel]; if(a&&!out.hidden) a.click(); }
+    else if(e.key==="Escape"){ inp.value=""; hide(); }
+  });
+  box.addEventListener("focusout",e=>{ if(!box.contains(e.relatedTarget)) setTimeout(()=>{ if(!box.contains(document.activeElement)) hide(); },150); });
 }
 function subscribeLive(){
   const ch=currentModule==="lif"?"kiru-lif":"kiru-inv";
