@@ -179,6 +179,9 @@ begin
   if length(regexp_replace(f_phone, '\D', '', 'g')) not between 7 and 15 or length(f_phone) > 30 then raise exception 'Enter a valid phone number'; end if;
   if trim(coalesce(p ->> 'location', '')) = '' then raise exception 'Enter where you live'; end if;
   if trim(coalesce(p ->> 'qualification', '')) = '' then raise exception 'Choose your highest qualification'; end if;
+  if trim(coalesce(p ->> 'course', '')) = '' then raise exception 'Enter your course of study, or None'; end if;
+  if trim(coalesce(p ->> 'school', '')) = '' then raise exception 'Enter the school you attended'; end if;
+  if trim(coalesce(p ->> 'current_job', '')) = '' then raise exception 'Enter your current or last job, or None'; end if;
   v_years := trim(coalesce(p ->> 'years', ''));
   if v_years !~ '^\d{1,2}$' or v_years::int > 60 then raise exception 'Enter your years of experience'; end if;
 
@@ -301,11 +304,11 @@ do $$ declare f text; begin
   end loop;
 end $$;
 
--- ---------- 5) CV storage: private, 5 MB a file ----------
+-- ---------- 5) CV storage: private, 2 MB a file ----------
 do $$ begin
   if to_regclass('storage.buckets') is null then raise notice 'No storage here, CVs skipped'; return; end if;
   insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-  values ('job-cvs', 'job-cvs', false, 5242880, array['application/pdf','application/msword',
+  values ('job-cvs', 'job-cvs', false, 2097152, array['application/pdf','application/msword',
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png'])
   on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
   drop policy if exists job_cvs_upload on storage.objects;

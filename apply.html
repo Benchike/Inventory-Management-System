@@ -95,10 +95,10 @@ function ask(q,i){
     default: return field(id,L,`<input type="text" id="${id}" name="${id}" maxlength="300">`,q.required);
   }
 }
-const cvBox=()=>`<div class="up"><label class="btn alt">Choose file<input type="file" id="cv" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" aria-label="Choose your CV"></label><span id="cvN">PDF, Word or a clear photo, up to 5 MB</span></div>`;
+const cvBox=()=>`<div class="up"><label class="btn alt">Choose file<input type="file" id="cv" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" aria-label="Choose your CV"></label><span id="cvN">PDF, Word or a clear photo, up to 2 MB</span></div>`;
 function wireCv(done){
   $("cv").onchange=e=>{ const f=e.target.files[0]; if(!f) return; err("cv","");
-    const bad=!extOf(f)?"Choose a PDF, a Word document or a photo (JPG or PNG).":f.size>5242880?"This file is over 5 MB. Choose a smaller one.":!f.size?"This file is empty. Choose another one.":"";
+    const bad=!extOf(f)?"Choose a PDF, a Word document or a photo (JPG or PNG).":f.size>2097152?"This file is over 2 MB. Choose a smaller one.":!f.size?"This file is empty. Choose another one.":"";
     if(bad){ cv=null; $("cvN").textContent="No file chosen"; return err("cv",bad); }
     cv=f; $("cvN").innerHTML=`<b>${esc(f.name)}</b>`; if(done) done(); };
 }
@@ -110,8 +110,8 @@ function form(){
     <div class="two">${field("phone","Phone number <small>(WhatsApp if possible)</small>",'<input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="30">')}${field("email","Email address",'<input type="email" id="email" name="email" autocomplete="email" maxlength="200">')}</div>
     ${field("location","Where do you live? <small>(area and state)</small>",text("location",'autocomplete="address-level2"'))}</div></fieldset>
    <fieldset><legend>Education</legend><div class="g">${field("qualification","Highest qualification",choose("qualification",QUALS))}
-    <div class="two">${field("course","Course of study",text("course"),false)}${field("school","School",text("school"),false)}</div></div></fieldset>
-   <fieldset><legend>Experience</legend><div class="g"><div class="two">${field("years","Years of experience in this kind of work",'<input type="text" id="years" name="years" inputmode="numeric" maxlength="2">')}${field("current_job","Current or last job, and company",text("current_job"),false)}</div>
+    <div class="two">${field("course","Course of study <small>(or None)</small>",text("course"))}${field("school","School attended",text("school"))}</div></div></fieldset>
+   <fieldset><legend>Experience</legend><div class="g"><div class="two">${field("years","Years of experience in this kind of work",'<input type="text" id="years" name="years" inputmode="numeric" maxlength="2">')}${field("current_job","Current or last job, and company <small>(or None)</small>",text("current_job"))}</div>
     ${job.questions.map(ask).join("")}</div></fieldset>
    ${job.cv_mode==="none"?"":`<fieldset><legend>Your CV</legend>${field("cv","Attach your CV",cvBox(),job.cv_mode==="required",1)}</fieldset>`}
    <div class="end"><div id="top" class="er" role="alert"></div><p>Kiru Energy will use these details only to consider you for a job.</p><button class="btn" id="send">Send application</button></div></form></section>`;
@@ -133,6 +133,7 @@ async function send(f){
   ["full_name","phone","email","location","qualification","course","school","years","current_job"].forEach(k=>p[k]=String(D.get(k)||"").trim());
   need("full_name",p.full_name.length<3?"Enter your full name.":""); const n=p.phone.replace(/\D/g,"").length; need("phone",n<7||n>15?"Enter a valid phone number.":"");
   need("email",/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)?"":"Enter a valid email address."); need("location",p.location?"":"Enter where you live."); need("qualification",p.qualification?"":"Choose your highest qualification.");
+  need("course",p.course?"":"Enter your course, or None."); need("school",p.school?"":"Enter the school you attended."); need("current_job",p.current_job?"":"Enter your current or last job, or None.");
   need("years",/^\d{1,2}$/.test(p.years)&&+p.years<=60?"":"Enter a number, for example 3. Enter 0 if you have none.");
   job.questions.forEach((q,i)=>{ const id="a"+i, o=q.options||[]; let v, m="";
     if(q.type==="many"){ v=D.getAll(id); if(q.required&&!v.length) m="Choose at least one."; }
