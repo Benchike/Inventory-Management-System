@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiru Energy — Operating Expenses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/finance-ui.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/idle-timeout.js"></script>
+<script src="/access.js"></script>
+<script src="/finance-ui.js"></script>
+<script>
+const COLS="id,ref,expense_date,category,description,amount,spent_by,project,pay_method,receipt_count,request_id,request_ref,created_by_id,created_by,created_at,updated_by,updated_at";
+let me=null, approver=false, rows=[], period=today().slice(0,7), cat="", find="", projects=[], people=[], myName="";
+
+function shown(){ const q=find.toLowerCase(); return rows.filter(r=>r.expense_date.startsWith(period)&&(!cat||r.category===cat)&&(!q||[r.ref,r.description,r.spent_by,r.project,r.category,r.request_ref].join(" ").toLowerCase().includes(q))); }
+function render(){
+  $("main").innerHTML=`<div class="head"><div><h1>Operating expenses</h1><p class="lead">${approver?"Day-to-day company spending: fuel, transport, on-site labour and more.":"Record what you spend on company work. You see the expenses you recorded."}</p></div>
+    <div class="acts"><button class="btn" id="dl">Download spreadsheet</button><button class="btn main" id="add">Record expense</button></div></div>
+    <div class="filters"><input type="search" id="find" aria-label="Search expenses" placeholder="Search by what, who or project" value="${esc(find)}"><select id="per" aria-label="Period">${periodOptions(rows.map(r=>r.expense_date.slice(0,7)),period)}</select><select id="cat" aria-label="Type of expense">${opts(uniq(CATEGORIES.concat(rows.map(r=>r.category))),cat,"All types")}</select></div>
+    <div class="panel" id="list"></div>`;
+  $("add").onclick=()=>edit(); $("find").oninput=e=>{ find=e.target.value; list(); }; $("per").onchange=e=>{ period=e.target.value; list(); }; $("cat").onchange=e=>{ cat=e.target.value; list(); };
+  $("dl").onclick=()=>{ const l=shown(); if(!l.length) return toast("There is nothing to download for this period"); csv("Operating expenses "+(period||"all"),["Number","Date","Type","What for","Spent by","Project","Amount (NGN)","Paid with","Cash request","Recorded by"],l.map(r=>[r.ref,r.expense_date,r.category,r.description,r.spent_by,r.project,Number(r.amount),r.pay_method,r.request_ref,r.created_by])); };
+  list();
+}
+function list(){
+  const l=shown(), by={}; l.forEach(r=>by[r.category]=(by[r.category]||0)+Number(r.amount)); const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $("list").innerHTML=l.length?`<div class="totals"><div><b>${money(sum(l))}</b>Total, ${l.length} ${l.length===1?"expense":"expenses"}</div>${top.length>1?top.map(([k,v])=>`<div><b>${money(v)}</b>${esc(k)}</div>`).join(""):""}</div>
+    <table><thead><tr><th>Number</th><th>Date</th><th>What for</th><th>Spent by</th><th class="num">Amount</th></tr></thead><tbody>${l.map(r=>`<tr data-id="${r.id}"><td class="a"><button class="ref">${esc(r.ref)}</button>${r.request_ref?`<small>From ${esc(r.request_ref)}</small>`:""}</td><td class="nw">${day(r.expense_date)}</td>
+    <td class="w">${esc(r.description)}<small>${esc([r.category,r.project].filter(Boolean).join(" · "))}</small></td><td class="w">${esc(r.spent_by)}</td><td class="num">${money(r.amount)}</td></tr>`).join("")}</tbody></table>`
+    :`<p class="note">${find||cat?"No expense matches.":"No expenses recorded for this period."}</p>`;
+  $("list").querySelectorAll("tr[data-id]").forEach(t=>t.onclick=()=>edit(t.dataset.id));
+}
+async function edit(id){
+  const r=id?rows.find(x=>x.id===id):{expense_date:today(),category:"",spent_by:myName,pay_method:"Cash",amount:0};
+  let files=[], filesOk=true;
+  if(id&&r.receipt_count){ const f=await SB.from("operating_expenses").select("receipts").eq("id",id).single(); if(f.error) filesOk=false; else files=f.data.receipts||[]; }
+  openDlg(id?esc(r.ref):"Record expense",`
+    <div class="two"><div class="f"><label for="fAmt">Amount (₦)</label><input id="fAmt" inputmode="decimal" autocomplete="off" ${r.request_id?"disabled":id?"":"data-first"} value="${amountText(r.amount)}"></div>
+    <div class="f"><label for="fDate">Date</label><input type="date" id="fDate" max="${today()}" value="${r.expense_date}"></div></div>
+    <div class="f"><label for="fWhat">What was it for?</label><textarea id="fWhat" maxlength="1000">${esc(r.description)}</textarea></div>
+    <div class="two"><div class="f"><label for="fCat">Type of expense</label><select id="fCat">${opts(CATEGORIES,r.category,"Choose one")}</select></div>
+    <div class="f"><label for="fWho">Spent by</label><input id="fWho" list="dlWho" autocomplete="off" maxlength="120" value="${esc(r.spent_by)}">${dataList("dlWho",people.concat(rows.map(x=>x.spent_by)))}</div></div>
+    <div class="two"><div class="f"><label for="fProj">Project or site <small>(optional)</small></label><input id="fProj" list="dlProj" autocomplete="off" maxlength="200" value="${esc(r.project)}">${dataList("dlProj",projects.concat(rows.map(x=>x.project)))}</div>
+    <div class="f"><label for="fHow">Paid with</label><select id="fHow">${opts(METHODS,r.pay_method,r.pay_method?null:"Not stated")}</select></div></div>
+    ${pickerHtml("Receipts <small>(optional)</small>")}
+    ${id?`<p class="lead" style="margin:0;font-size:.86rem">Recorded by ${esc(r.created_by)}, ${dayTime(r.created_at)}.${r.updated_at!==r.created_at&&new Date(r.updated_at)-new Date(r.created_at)>2000?` Last changed by ${esc(r.updated_by)}, ${dayTime(r.updated_at)}.`:""}${r.request_ref?` Comes from cash request ${esc(r.request_ref)}, so the amount is fixed.`:""}</p>`:""}`,
+    (id&&KiruAccess.current().admin?'<button type="button" class="btn red left" id="bDel">Delete</button>':"")+`<button type="button" class="btn" id="bCancel">Close</button><button class="btn main" id="bSave">${id?"Save changes":"Save expense"}</button>`);
+  amountInput($("fAmt")); picker(files); $("bCancel").onclick=closeDlg;
+  if(!filesOk) dlgErr("The attached files could not be loaded. They will be kept as they are unless you add new ones.");
+  if($("bDel")) $("bDel").onclick=async()=>{ if(!$("bDel").dataset.sure){ $("bDel").dataset.sure=1; $("bDel").textContent="Delete for good?"; return; } if(await busy(()=>SB.from("operating_expenses").delete().eq("id",id))){ closeDlg(); toast("Expense deleted"); pull(); } };
+  $("bSave").onclick=async()=>{
+    const p={amount:amountOf($("fAmt")),expense_date:$("fDate").value,description:$("fWhat").value.trim(),category:$("fCat").value,spent_by:$("fWho").value.trim(),project:$("fProj").value.trim(),pay_method:$("fHow").value};
+    if(filesOk||files.length) p.receipts=files;
+    if(!p.amount) return dlgErr("Enter the amount.",$("fAmt"));
+    if(!p.expense_date) return dlgErr("Enter the date.",$("fDate"));
+    if(!p.description) return dlgErr("Say what it was for.",$("fWhat"));
+    if(!p.category) return dlgErr("Choose the type of expense.",$("fCat"));
+    if(!p.spent_by) return dlgErr("Enter who spent it.",$("fWho"));
+    if(await busy(()=>id?SB.from("operating_expenses").update(p).eq("id",id):SB.from("operating_expenses").insert(Object.assign({ref:""},p)))){ closeDlg(); toast(id?"Changes saved":"Expense recorded"); if(period&&!p.expense_date.startsWith(period)) period=p.expense_date.slice(0,7); pull(); }
+  };
+}
+async function pull(){
+  const r=await fetchAll(()=>SB.from("operating_expenses").select(COLS).order("expense_date",{ascending:false}).order("created_at",{ascending:false}).order("id"));
+  if(r.error){ if(notSetUp(r.error)) $("main").innerHTML=SETUP; else if(!rows.length) $("main").innerHTML='<div class="msg warn"><span>The expenses could not be loaded. Check your connection and reload the page.</span></div>'; else toast("Could not refresh the list"); return false; }
+  rows=r.data;
+  const f=document.activeElement&&document.activeElement.id==="find"?$("find").selectionStart:-1; render(); if(f>=0){ $("find").focus(); $("find").setSelectionRange(f,f); }
+  return true;
+}
+(async()=>{
+  SB=window.supabase.createClient(SUPA.url,SUPA.key);
+  const {data:{session}}=await SB.auth.getSession();
+  if(session && !(await KiruAccess.guard(SB,session.user,"expenses"))) return;
+  if(!session){ $("main").innerHTML=SIGNIN; return; }
+  me=session.user;
+  const [a,n]=await Promise.all([SB.rpc("is_finance_approver"),SB.rpc("my_display_name")]); approver=!a.error&&!!a.data; myName=typeof n.data==="string"?n.data:"";
+  if(!(await pull())) return;
+  live("operating_expenses",pull);
+  const [p,t]=await Promise.all([projectNames(),SB.from("team_members").select("full_name")]); projects=p; people=(t.data||[]).map(x=>x.full_name);
+})();
+</script>
+</body>
+</html>

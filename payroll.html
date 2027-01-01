@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiru Energy — Payroll</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/finance-ui.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/idle-timeout.js"></script>
+<script src="/access.js"></script>
+<script src="/finance-ui.js"></script>
+<script>
+const TYPES=["Monthly salary","Contract fee","Commission","One-off fee","Bonus","Allowance","Other"], STAFF=["Full-time","Contract"];
+let rows=[], period=today().slice(0,7), type="", staff="", find="", people=[];
+
+function shown(){ const q=find.toLowerCase(); return rows.filter(r=>r.pay_date.startsWith(period)&&(!type||r.pay_type===type)&&(!staff||r.staff_type===staff)&&(!q||[r.ref,r.staff_name,r.pay_type,r.pay_ref,r.note].join(" ").toLowerCase().includes(q))); }
+function render(){
+  $("main").innerHTML=`<div class="head"><div><h1>Payroll</h1><p class="lead">Every payment made to full-time and contract staff. Record each one once it has been paid.</p></div>
+    <div class="acts"><button class="btn" id="dl">Download spreadsheet</button><button class="btn main" id="add">Record payment</button></div></div>
+    <div class="filters"><input type="search" id="find" aria-label="Search payments" placeholder="Search by staff name or reference" value="${esc(find)}"><select id="per" aria-label="Period">${periodOptions(rows.map(r=>r.pay_date.slice(0,7)),period)}</select><select id="typ" aria-label="Payment type">${opts(TYPES,type,"All payment types")}</select><select id="stf" aria-label="Staff type">${opts(STAFF,staff,"All staff")}</select></div>
+    <div class="panel" id="list"></div>`;
+  $("add").onclick=()=>edit(); $("find").oninput=e=>{ find=e.target.value; list(); };
+  $("per").onchange=e=>{ period=e.target.value; list(); }; $("typ").onchange=e=>{ type=e.target.value; list(); }; $("stf").onchange=e=>{ staff=e.target.value; list(); };
+  $("dl").onclick=()=>{ const l=shown(); if(!l.length) return toast("There is nothing to download for this period"); csv("Payroll "+(period||"all"),["Number","Date paid","Staff","Staff type","Payment type","For month","Amount (NGN)","Paid with","Reference","Note","Recorded by"],l.map(r=>[r.ref,r.pay_date,r.staff_name,r.staff_type,r.pay_type,r.period,Number(r.amount),r.pay_method,r.pay_ref,r.note,r.created_by])); };
+  list();
+}
+function list(){
+  const l=shown(), t=s=>sum(l.filter(r=>r.staff_type===s)), n=new Set(l.map(r=>r.staff_name.toLowerCase())).size;
+  $("list").innerHTML=l.length?`<div class="totals"><div><b>${money(sum(l))}</b>Total paid to ${n} ${n===1?"person":"people"}</div><div><b>${money(t("Full-time"))}</b>Full-time staff</div><div><b>${money(t("Contract"))}</b>Contract staff</div></div>
+    <table><thead><tr><th>Number</th><th>Staff</th><th>Payment</th><th>Date paid</th><th class="num">Amount</th></tr></thead><tbody>${l.map(r=>`<tr data-id="${r.id}"><td><button class="ref">${esc(r.ref)}</button></td><td class="a"><b>${esc(r.staff_name)}</b><small>${esc(r.staff_type)}</small></td>
+    <td class="w">${esc(r.pay_type)}${r.period?` for ${monthName(r.period)}`:""}${r.note?`<small>${esc(r.note)}</small>`:""}</td><td class="nw">${day(r.pay_date)}</td><td class="num">${money(r.amount)}</td></tr>`).join("")}</tbody></table>`
+    :`<p class="note">${find||type||staff?"No payment matches.":"No payments recorded for this period."}</p>`;
+  $("list").querySelectorAll("tr[data-id]").forEach(x=>x.onclick=()=>edit(x.dataset.id));
+}
+// copy: start a new payment from an earlier one (e.g. next month's salary)
+function edit(id,copy){
+  const r=id?rows.find(x=>x.id===id):copy?Object.assign({},copy,{pay_date:today(),period:copy.period?today().slice(0,7):"",pay_ref:"",note:""}):{pay_date:today(),staff_type:"",pay_type:"",period:"",pay_method:"Bank transfer",amount:0};
+  const months=[...Array(15)].map((_,i)=>{ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+1-i); return iso(d).slice(0,7); }); if(r.period&&!months.includes(r.period)) months.push(r.period);
+  openDlg(id?esc(r.ref):"Record payment",`
+    <div class="two"><div class="f"><label for="fName">Staff name</label><input id="fName" list="dlName" autocomplete="off" maxlength="120" ${id?"":"data-first"} value="${esc(r.staff_name)}">${dataList("dlName",rows.map(x=>x.staff_name).concat(people))}</div>
+    <div class="f"><label for="fStaff">Staff type</label><select id="fStaff">${opts(STAFF,r.staff_type,"Choose one")}</select></div></div>
+    <div class="two"><div class="f"><label for="fType">What is the payment?</label><select id="fType">${opts(TYPES,r.pay_type,"Choose one")}</select></div>
+    <div class="f"><label for="fPer">For which month? <small id="perOpt">(optional)</small></label><select id="fPer"><option value="">Not for a month</option>${months.map(m=>`<option value="${m}"${m===r.period?" selected":""}>${monthName(m)}</option>`).join("")}</select></div></div>
+    <div class="two"><div class="f"><label for="fAmt">Amount paid (₦)</label><input id="fAmt" inputmode="decimal" autocomplete="off" value="${amountText(r.amount)}"></div>
+    <div class="f"><label for="fDate">Date paid</label><input type="date" id="fDate" max="${today()}" value="${r.pay_date}"></div></div>
+    <div class="two"><div class="f"><label for="fHow">Paid with</label><select id="fHow">${opts(METHODS,r.pay_method)}</select></div>
+    <div class="f"><label for="fRef">Payment reference <small>(optional)</small></label><input id="fRef" autocomplete="off" maxlength="200" value="${esc(r.pay_ref)}"></div></div>
+    <div class="f"><label for="fNote">Note <small>(optional)</small></label><textarea id="fNote" maxlength="1000" style="min-height:64px">${esc(r.note)}</textarea></div>
+    ${id?`<p class="lead" style="margin:0;font-size:.86rem">Recorded by ${esc(r.created_by)}, ${dayTime(r.created_at)}.${new Date(r.updated_at)-new Date(r.created_at)>2000?` Last changed by ${esc(r.updated_by)}, ${dayTime(r.updated_at)}.`:""}</p>`:""}`,
+    (id&&KiruAccess.current().admin?'<button type="button" class="btn red left" id="bDel">Delete</button>':"")+(id?'<button type="button" class="btn" id="bCopy">Pay again</button>':"")+`<button type="button" class="btn" id="bCancel">Close</button><button class="btn main" id="bSave">${id?"Save changes":"Save payment"}</button>`);
+  amountInput($("fAmt")); $("bCancel").onclick=closeDlg; if($("bCopy")) $("bCopy").onclick=()=>edit(null,r);
+  const salary=()=>{ const s=$("fType").value==="Monthly salary"; $("perOpt").hidden=s; if(s&&!$("fPer").value) $("fPer").value=today().slice(0,7); };
+  $("fType").onchange=salary; $("perOpt").hidden=r.pay_type==="Monthly salary";
+  // somebody paid before: fill in their staff type
+  $("fName").onchange=()=>{ const o=rows.find(x=>x.staff_name.toLowerCase()===$("fName").value.trim().toLowerCase()); if(o&&!$("fStaff").value) $("fStaff").value=o.staff_type; };
+  if($("bDel")) $("bDel").onclick=async()=>{ if(!$("bDel").dataset.sure){ $("bDel").dataset.sure=1; $("bDel").textContent="Delete for good?"; return; } if(await busy(()=>SB.from("staff_payments").delete().eq("id",id))){ closeDlg(); toast("Payment deleted"); pull(); } };
+  let warned="";
+  $("bSave").onclick=async()=>{
+    const p={staff_name:$("fName").value.trim(),staff_type:$("fStaff").value,pay_type:$("fType").value,period:$("fPer").value,amount:amountOf($("fAmt")),pay_date:$("fDate").value,pay_method:$("fHow").value,pay_ref:$("fRef").value.trim(),note:$("fNote").value.trim()};
+    if(!p.staff_name) return dlgErr("Enter the staff name.",$("fName"));
+    if(!p.staff_type) return dlgErr("Choose full-time or contract.",$("fStaff"));
+    if(!p.pay_type) return dlgErr("Choose what the payment is.",$("fType"));
+    if(p.pay_type==="Monthly salary"&&!p.period) return dlgErr("Choose the month this salary is for.",$("fPer"));
+    if(!p.amount) return dlgErr("Enter the amount paid.",$("fAmt"));
+    if(!p.pay_date) return dlgErr("Enter the date it was paid.",$("fDate"));
+    const twin=p.pay_type==="Monthly salary"&&rows.find(x=>x.id!==id&&x.pay_type===p.pay_type&&x.period===p.period&&x.staff_name.toLowerCase()===p.staff_name.toLowerCase()), k=p.staff_name+p.period;
+    if(twin&&warned!==k){ warned=k; return dlgErr(`${p.staff_name} already has a ${monthName(p.period)} salary recorded (${twin.ref}, ${money(twin.amount)}). Press save again if this is a second payment.`); }
+    if(await busy(()=>id?SB.from("staff_payments").update(p).eq("id",id):SB.from("staff_payments").insert(Object.assign({ref:""},p)))){ closeDlg(); toast(id?"Changes saved":"Payment recorded"); if(period&&!p.pay_date.startsWith(period)) period=p.pay_date.slice(0,7); pull(); }
+  };
+}
+async function pull(){
+  const r=await fetchAll(()=>SB.from("staff_payments").select("*").order("pay_date",{ascending:false}).order("created_at",{ascending:false}).order("id"));
+  if(r.error){ if(notSetUp(r.error)) $("main").innerHTML=SETUP; else if(!rows.length) $("main").innerHTML='<div class="msg warn"><span>The payroll could not be loaded. Check your connection and reload the page.</span></div>'; else toast("Could not refresh the list"); return false; }
+  rows=r.data;
+  const f=document.activeElement&&document.activeElement.id==="find"?$("find").selectionStart:-1; render(); if(f>=0){ $("find").focus(); $("find").setSelectionRange(f,f); }
+  return true;
+}
+(async()=>{
+  SB=window.supabase.createClient(SUPA.url,SUPA.key);
+  const {data:{session}}=await SB.auth.getSession();
+  if(session && !(await KiruAccess.guard(SB,session.user,"payroll"))) return;
+  if(!session){ $("main").innerHTML=SIGNIN; return; }
+  if(!(await pull())) return;
+  live("staff_payments",pull);
+  const t=await SB.from("team_members").select("full_name"); people=(t.data||[]).map(x=>x.full_name);
+})();
+</script>
+</body>
+</html>

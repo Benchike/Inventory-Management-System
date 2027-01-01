@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiru Energy — Cash Requests</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/finance-ui.css">
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/idle-timeout.js"></script>
+<script src="/access.js"></script>
+<script src="/finance-ui.js"></script>
+<script>
+const COLS="id,ref,kind,status,requester_id,requester_name,amount,category,purpose,project,on_date,pay_to,receipt_count,submitted_at,decided_by,decided_at,decision_note,paid_by,paid_at,paid_on,pay_method,pay_ref";
+const REQ="Cash Requisition", CLAIM="Expense Reimbursement";
+const kindName=k=>k===REQ?"Cash requisition":"Reimbursement", STATUS={Pending:"Waiting for approval",Approved:"Approved, not paid yet",Paid:"Paid",Declined:"Declined",Cancelled:"Cancelled"};
+let me=null, approver=false, rows=[], tab="mine", find="", projects=[];
+
+const mine=r=>r.requester_id===me.id;
+const LISTS={wait:r=>r.status==="Pending",pay:r=>r.status==="Approved",mine,all:()=>true};
+function shown(){ const q=find.toLowerCase(); return rows.filter(LISTS[tab]).filter(r=>!q||[r.ref,r.requester_name,r.purpose,r.category,r.project,STATUS[r.status],kindName(r.kind)].join(" ").toLowerCase().includes(q)); }
+
+function render(){
+  const n=k=>rows.filter(LISTS[k]).length, T=[["wait","To approve"],["pay","To pay"],["all","All requests"],["mine","My requests"]];
+  $("main").innerHTML=`<div class="head"><div><h1>Cash requests</h1><p class="lead">${approver?"Approve requests from the team and mark them as paid, or send your own.":"Ask for cash before you spend, or claim back money you have already spent."}</p></div>
+    <div class="acts"><button class="btn main" id="newReq">Request cash</button><button class="btn" id="newClaim">Claim reimbursement</button></div></div>
+    ${"Notification" in window&&Notification.permission==="default"?`<div class="msg" id="askN"><span>Get a desktop alert ${approver?"when someone sends a request":"when your request is approved or paid"}, even while you work in another window.</span><button class="btn" id="allowN">Turn on alerts</button></div>`:""}
+    ${approver?`<div class="tabs" role="tablist">${T.map(([k,t])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${t}${k==="wait"||k==="pay"?` (${n(k)})`:""}</button>`).join("")}</div>`:""}
+    <div class="filters"><input type="search" id="find" aria-label="Search requests" placeholder="Search by name, purpose, project or number" value="${esc(find)}"></div>
+    <div class="panel" id="list"></div>`;
+  $("newReq").onclick=()=>edit(null,REQ); $("newClaim").onclick=()=>edit(null,CLAIM);
+  if($("allowN")) $("allowN").onclick=async()=>{ try{ await Notification.requestPermission(); }catch(e){} $("askN").remove(); };
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); });
+  $("find").oninput=e=>{ find=e.target.value; list(); };
+  list();
+}
+function list(){
+  const l=shown(), who=approver&&tab!=="mine";
+  const empty=find?"No request matches your search.":{wait:"Nothing is waiting for approval.",pay:"No approved request is waiting for payment.",mine:"You have not sent any request yet.",all:"No requests yet."}[tab];
+  $("list").innerHTML=l.length?`<div class="totals"><div><b>${money(sum(l))}</b>${l.length} ${l.length===1?"request":"requests"}</div></div>
+    <table><thead><tr><th>Number</th>${who?"<th>From</th>":""}<th>For</th><th>Sent</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>${l.map(r=>`<tr data-id="${r.id}">
+    <td class="a"><button class="ref">${esc(r.ref)}</button><small>${kindName(r.kind)}</small></td>${who?`<td class="w">${esc(r.requester_name)}</td>`:""}
+    <td class="w">${esc(r.purpose)}<small>${esc([r.category,r.project].filter(Boolean).join(" · "))}</small></td><td class="nw">${day(r.submitted_at)}</td><td><span class="st ${r.status}">${STATUS[r.status]}</span></td><td class="num">${money(r.amount)}</td></tr>`).join("")}</tbody></table>`:`<p class="note">${empty}</p>`;
+  $("list").querySelectorAll("tr[data-id]").forEach(t=>t.onclick=()=>view(t.dataset.id));
+}
+
+/* ---- new / change ---- */
+async function edit(id,kind){
+  const r=id?rows.find(x=>x.id===id):{kind,category:"",amount:0};
+  let files=[], filesOk=true;
+  if(id&&r.receipt_count){ const f=await SB.from("cash_requests").select("receipts").eq("id",id).single(); if(f.error) filesOk=false; else files=f.data.receipts||[]; }
+  const claim=r.kind===CLAIM;
+  openDlg(id?"Change "+esc(r.ref):claim?"Claim reimbursement":"Request cash",`
+    <div class="two"><div class="f"><label for="fAmt">Amount (₦)</label><input id="fAmt" inputmode="decimal" autocomplete="off" data-first value="${amountText(r.amount)}"></div>
+    <div class="f"><label for="fDate">${claim?"Date you spent it":"Date you need it"}</label><input type="date" id="fDate" value="${r.on_date||(claim?today():"")}"${claim?` max="${today()}"`:""}></div></div>
+    <div class="f"><label for="fWhy">${claim?"What did you pay for?":"What is the cash for?"}</label><textarea id="fWhy" maxlength="1000">${esc(r.purpose)}</textarea></div>
+    <div class="two"><div class="f"><label for="fCat">Type of expense</label><select id="fCat">${opts(CATEGORIES,r.category,"Choose one")}</select></div>
+    <div class="f"><label for="fProj">Project or site <small>(optional)</small></label><input id="fProj" list="dlProj" autocomplete="off" maxlength="200" value="${esc(r.project)}">${dataList("dlProj",projects.concat(rows.map(x=>x.project)))}</div></div>
+    <div class="f"><label for="fPay">Account to pay into <small>(bank, account number and name)</small></label><input id="fPay" autocomplete="off" maxlength="300" value="${esc(r.pay_to||(id?"":(rows.find(x=>mine(x)&&x.pay_to)||{}).pay_to))}"></div>
+    ${pickerHtml(claim?"Receipts":"Quote or invoice <small>(optional)</small>")}`,
+    `<button type="button" class="btn" id="bCancel">Close</button><button class="btn main" id="bSave">${id?"Save and send again":"Send for approval"}</button>`);
+  amountInput($("fAmt")); picker(files); $("bCancel").onclick=closeDlg;
+  if(!filesOk) dlgErr("The attached files could not be loaded. They will be kept as they are unless you add new ones.");
+  $("bSave").onclick=async()=>{
+    const p={id:id||"",kind:r.kind,amount:amountOf($("fAmt")),category:$("fCat").value,purpose:$("fWhy").value.trim(),project:$("fProj").value.trim(),on_date:$("fDate").value,pay_to:$("fPay").value.trim()};
+    if(filesOk||files.length) p.receipts=files;
+    if(!p.amount) return dlgErr("Enter the amount.",$("fAmt"));
+    if(claim&&!p.on_date) return dlgErr("Enter the date you spent it.",$("fDate"));
+    if(!p.purpose) return dlgErr(claim?"Say what you paid for.":"Say what the cash is for.",$("fWhy"));
+    if(!p.category) return dlgErr("Choose the type of expense.",$("fCat"));
+    if(await busy(()=>SB.rpc("save_cash_request",{p}))){ closeDlg(); toast("Sent to Abayomi Cole and Benedict Okpala for approval"); if(!approver||tab!=="all") tab="mine"; await pull(); }
+  };
+}
+
+/* ---- details, approval and payment ---- */
+async function view(id){
+  const r=rows.find(x=>x.id===id); if(!r){ toast("That request could not be found"); return; }
+  const canPay=approver&&["Pending","Approved"].includes(r.status), own=mine(r), B=(i,t,c="")=>`<button type="button" class="btn ${c}" id="${i}">${t}</button>`;
+  const kv=[["Purpose",r.purpose],["Type of expense",r.category],["Project or site",r.project],[r.kind===CLAIM?"Date spent":"Needed by",day(r.on_date)],["Pay into",r.pay_to],
+    ["Sent",`${r.requester_name}, ${dayTime(r.submitted_at)}`],[r.status==="Declined"?"Declined by":"Approved by",r.decided_by&&`${r.decided_by}, ${dayTime(r.decided_at)}`],[r.status==="Declined"?"Reason":"Note",r.decision_note],
+    ["Paid",r.status==="Paid"&&[day(r.paid_on),r.pay_method,r.pay_ref].filter(Boolean).join(" · ")+`\nMarked by ${r.paid_by}`]].filter(x=>x[1]);
+  openDlg(`${esc(r.ref)}: ${kindName(r.kind).toLowerCase()}`,`<div><div class="amt">${money(r.amount)}</div><span class="st ${r.status}">${STATUS[r.status]}</span></div>
+    <dl class="kv">${kv.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    <div class="f"><span>Attached files</span><div class="files" id="vFiles"><small>${r.receipt_count?"Loading…":r.kind===CLAIM?"No receipt attached.":"None"}</small></div></div><div id="act"></div>`,
+    (KiruAccess.current().admin?B("bDel","Delete","red left"):"")+(own&&r.status==="Pending"?B("bUndo","Cancel request","red"):"")+(own&&["Pending","Declined"].includes(r.status)?B("bEdit",r.status==="Declined"?"Change and send again":"Change"):"")
+    +(canPay?B("bNo","Decline","red")+(r.status==="Pending"?B("bYes","Approve"):"")+B("bPaid",r.status==="Pending"?"Approve and mark as paid":"Mark as paid","main"):""));
+  if(own&&["Approved","Paid","Declined"].includes(r.status)) SB.rpc("ack_cash_requests",{p_ids:[id]}).then(()=>window.KiruRequestAlerts&&KiruRequestAlerts.refresh());
+  const on=(i,f)=>{ if($(i)) $(i).onclick=f; }, done=async(fn,msg)=>{ if(await busy(fn)){ closeDlg(); toast(msg); await pull(); if(window.KiruRequestAlerts) KiruRequestAlerts.refresh(); } else pull(); };
+  const decide=(a,x)=>SB.rpc("decide_cash_request",Object.assign({p_id:id,p_action:a,p_seen_at:r.submitted_at},x));
+  on("bEdit",()=>edit(id)); on("bUndo",()=>confirmStep("Cancel this request?","Yes, cancel it",()=>done(()=>SB.rpc("cancel_cash_request",{p_id:id}),"Request cancelled")));
+  on("bDel",()=>confirmStep("Delete this request for good? "+(r.status==="Paid"?"Its entry in Operating Expenses, if any, is deleted too.":""),"Yes, delete it",()=>done(()=>SB.from("cash_requests").delete().eq("id",id),"Request deleted")));
+  on("bYes",()=>done(()=>decide("approve"),`${r.ref} approved`));
+  on("bNo",()=>{ step(`<div class="f"><label for="aWhy">Why are you declining it? <small>(${esc(r.requester_name)} will see this)</small></label><textarea id="aWhy" maxlength="500"></textarea></div>`,"Decline request",()=>{ const w=$("aWhy").value.trim(); if(!w) return dlgErr("Give a reason for declining.",$("aWhy")); done(()=>decide("decline",{p_note:w}),`${r.ref} declined`); }); $("aWhy").focus(); });
+  on("bPaid",()=>{ step(`<div class="two"><div class="f"><label for="aOn">Date paid</label><input type="date" id="aOn" value="${today()}" max="${today()}"></div><div class="f"><label for="aHow">Paid with</label><select id="aHow">${opts(METHODS,"Bank transfer")}</select></div></div>
+      <div class="f"><label for="aRef">Payment reference <small>(optional)</small></label><input id="aRef" autocomplete="off" maxlength="200"></div>
+      <label class="ck"><input type="checkbox" id="aExp" checked>Also record it in Operating Expenses</label>`,"Confirm "+money(r.amount)+" was paid",()=>{
+        if(!$("aOn").value) return dlgErr("Enter the date it was paid.",$("aOn"));
+        done(()=>decide("pay",{p_paid_on:$("aOn").value,p_method:$("aHow").value,p_pay_ref:$("aRef").value.trim(),p_add_expense:$("aExp").checked}),`${r.ref} marked as paid`); }); $("aRef").focus(); });
+  // replaces the buttons with one question, so nothing final happens on a single click
+  function step(html,label,go){ $("act").innerHTML=html?`<div class="box">${html}</div>`:""; $("dlgF").innerHTML=B("sBack","Back")+B("sGo",label,"main"); $("sBack").onclick=()=>view(id); $("sGo").onclick=go; $("dlgF").scrollIntoView({block:"end"}); }
+  function confirmStep(q,label,go){ step(`<b>${q}</b>`,label,go); $("sGo").focus(); }
+  if(r.receipt_count){
+    const f=await SB.from("cash_requests").select("receipts").eq("id",id).single(), b=$("vFiles"); if(!b) return;
+    if(f.error){ b.innerHTML='<small class="err">The files could not be loaded. Close this and open it again.</small>'; return; }
+    b.innerHTML=filesHtml(f.data.receipts||[]); wireFiles(b,f.data.receipts||[]);
+  }
+}
+window.KiruOpenRequest=async id=>{ if($("layer").firstChild&&$("layer").querySelector("form").dataset.dirty){ toast("Finish or close what you are typing first"); return; } await pull(); view(id); };
+
+async function pull(){
+  const r=await fetchAll(()=>SB.from("cash_requests").select(COLS).order("submitted_at",{ascending:false}).order("id"));
+  if(r.error){ if(notSetUp(r.error)) $("main").innerHTML=SETUP; else if(!rows.length) $("main").innerHTML='<div class="msg warn"><span>The requests could not be loaded. Check your connection and reload the page.</span></div>'; else toast("Could not refresh the list"); return false; }
+  rows=r.data;
+  const f=document.activeElement&&document.activeElement.id==="find"?$("find").selectionStart:-1; render(); if(f>=0){ $("find").focus(); $("find").setSelectionRange(f,f); }
+  return true;
+}
+(async()=>{
+  SB=window.supabase.createClient(SUPA.url,SUPA.key);
+  const {data:{session}}=await SB.auth.getSession();
+  if(session && !(await KiruAccess.guard(SB,session.user,"requests"))) return;
+  if(!session){ $("main").innerHTML=SIGNIN; return; }
+  me=session.user;
+  const a=await SB.rpc("is_finance_approver"); approver=!a.error&&!!a.data; if(approver) tab="wait";
+  if(!(await pull())) return;
+  live("cash_requests",pull);
+  const id=new URLSearchParams(location.search).get("open"); if(id){ history.replaceState(null,"",location.pathname); view(id); }
+  projects=await projectNames();
+})();
+</script>
+</body>
+</html>

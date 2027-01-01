@@ -15,6 +15,9 @@
       {key:"crm",ic:"people",nm:"Sales CRM",ds:"Leads, follow-ups & deals for the sales team",href:"crm.html"},
       {key:"invoices",ic:"invoice",nm:"Invoice Generator",ds:"Draft, issue & track customer invoices",href:"invoice-generator.html"},
       {key:"receipts",ic:"receipt",nm:"Receipt Generator",ds:"Issue payment receipts to customers",href:"receipt-generator.html"},
+      {key:"requests",ic:"cash",nm:"Cash Requests",ds:"Request cash or claim back what you spent",href:"cash-requests.html"},
+      {key:"expenses",ic:"wallet",nm:"Operating Expenses",ds:"Fuel, transport, site labour & daily costs",href:"operating-expenses.html"},
+      {key:"payroll",ic:"payroll",nm:"Payroll",ds:"Salaries, contract fees & staff payments",href:"payroll.html"},
       {key:"tasks",ic:"check",nm:"Task Management",ds:"Manage your tasks & assign work to the team",href:"task-tracker.html"},
       {key:"site_assessments",ic:"site",nm:"Site Assessment Manager",ds:"Technical site visits & energy audits",href:"site-assessment-manager.html"},
       {key:"projects",ic:"pin",nm:"Project Manager",ds:"Materials, costs, labour & maintenance per project",href:"project-site-manager.html"},
@@ -35,7 +38,7 @@
 
   // The rules from before the dashboard existed. Used only until add_admin_dashboard.sql has been run.
   var OLD_EMAILS = ["benokpala@ourkiru.com", "cole@ourkiru.com"];
-  var OLD_RESTRICTED = /^(lif_|allon_invoices$|sales_targets$)/;
+  var OLD_RESTRICTED = /^(lif_|allon_invoices$|sales_targets$|requests$|expenses$|payroll$)/;
 
   var CACHE = "kiru_access_v1", me = null;
 
@@ -47,8 +50,19 @@
     return {ready:false, admin:isAdmin(user), suspended:false, tools:allKeys().filter(function(k){ return full || !OLD_RESTRICTED.test(k); })};
   }
 
-  // Ask the database what this person may use.
+  // Cash request alerts (request-alerts.js) run on every page for people who have that tool.
   async function load(SB, user){
+    await ask(SB, user);
+    if(has("requests") && !document.getElementById("reqAlertsJs")){
+      var s = document.createElement("script"); s.id = "reqAlertsJs"; s.src = "/request-alerts.js";
+      s.onload = function(){ window.KiruRequestAlerts.start(SB, user); };
+      document.head.appendChild(s);
+    }
+    return me;
+  }
+
+  // Ask the database what this person may use.
+  async function ask(SB, user){
     var r;
     try{ r = await SB.rpc("my_access"); }catch(e){ r = {error:e}; }
     if(r && !r.error && r.data){
