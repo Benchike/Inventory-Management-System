@@ -105,8 +105,8 @@ const shareText=r=>`Kiru Energy is hiring: ${r.title}${r.engagement?` (${r.engag
 async function download(){
   const ids=shown().map(a=>a.id), r=await fetchAll(()=>SB.from("job_applications").select("id,answers").order("id")); if(r.error) return toast("The list could not be downloaded");
   const A=Object.fromEntries(r.data.map(x=>[x.id,x.answers])), list=ids.map(i=>apps.find(a=>a.id===i)), qs=[...new Set(list.flatMap(a=>(A[a.id]||[]).map(x=>x.label)))];
-  csv("Applicants "+today(),["Number","Role","Stage","Rating","Name","Phone","Email","Lives in","Qualification","Course","School","Years of experience","Current or last job","Applied",...qs],
-    list.map(a=>[a.ref,roleOf(a.role_id).title,a.stage,a.score||"",a.full_name,a.phone,a.email,a.location,a.qualification,a.course,a.school,a.years,a.current_job,day(a.created_at),...qs.map(q=>answer((A[a.id]||[]).find(x=>x.label===q)).replace(/\n/g,"; "))]));
+  csv("Applicants "+today(),["Number","Role","Stage","Rating","Name","Phone","Email","Date of birth","Lives in","Qualification","Course","School","Years of experience","Current or last job","Applied",...qs],
+    list.map(a=>[a.ref,roleOf(a.role_id).title,a.stage,a.score||"",a.full_name,a.phone,a.email,a.date_of_birth?day(a.date_of_birth):"",a.location,a.qualification,a.course,a.school,a.years,a.current_job,day(a.created_at),...qs.map(q=>answer((A[a.id]||[]).find(x=>x.label===q)).replace(/\n/g,"; "))]));
 }
 const answer=x=>!x||x.a==null?"":x.type==="rating"?x.a.map(r=>`${r.item}: ${r.level}`).join("\n"):Array.isArray(x.a)?x.a.join("\n"):String(x.a);
 
@@ -115,7 +115,7 @@ const done=async(fn,msg,after)=>{ if(await busy(fn)){ $("layer").querySelector("
 async function view(id){
   const a=apps.find(x=>x.id===id); if(!a){ closeDlg(); return toast("That application could not be found"); }
   const l=tab==="apps"?shown():[], at=l.findIndex(x=>x.id===id), my=ivs.filter(i=>i.application_id===id);
-  const kv=[["Phone",a.phone],["Email",a.email],["Lives in",a.location],["Education",[a.qualification,a.course,a.school].filter(Boolean).join(", ")],["Experience",`${a.years} ${a.years===1?"year":"years"}`],["Current or last job",a.current_job],["Applied",dayTime(a.created_at)]].filter(x=>x[1]);
+  const kv=[["Phone",a.phone],["Email",a.email],["Date of birth",a.date_of_birth&&`${day(a.date_of_birth)} (${age(a.date_of_birth)} years old)`],["Lives in",a.location],["Education",[a.qualification,a.course,a.school].filter(Boolean).join(", ")],["Experience",`${a.years} ${a.years===1?"year":"years"}`],["Current or last job",a.current_job],["Applied",dayTime(a.created_at)]].filter(x=>x[1]);
   openDlg(esc(a.full_name),`<div>${esc(roleOf(a.role_id).title)} · ${esc(a.ref)}</div>
     <div class="links"><a class="btn" href="tel:${esc(a.phone.replace(/[^\d+]/g,""))}">Call</a>${B("bMsg","Send a message")}<span id="cv" style="display:contents">${a.cv_path&&a.cv_at?'<button type="button" class="btn" disabled>Loading CV…</button>':""}</span></div>${a.cv_path&&!a.cv_at?'<p class="err">The CV has not arrived: the upload did not finish on the applicant\'s side. They can open the same link again to send it.</p>':""}
     <div class="review"><div class="f"><label for="vStage">Stage</label><select id="vStage">${opts(STAGES,a.stage)}</select></div><div class="f"><label for="vScore">Your team's rating</label><select id="vScore">${SCORE.map((t,i)=>`<option value="${i}"${i===(a.score||0)?" selected":""}>${t}</option>`).join("")}</select></div></div>
@@ -222,8 +222,11 @@ function editRole(r,copyOf){
   };
 }
 
+// Until the updated add_recruitment.sql has been run there is no date of birth column: load the list without it
+const applicants=c=>fetchAll(()=>SB.from("job_applications").select(c).order("created_at",{ascending:false}).order("id"));
+const age=d=>{ const n=today(); return n.slice(0,4)-d.slice(0,4)-(n.slice(5)<d.slice(5)?1:0); };
 async function pull(){
-  const r=await Promise.all([fetchAll(()=>SB.from("job_roles").select("*").order("created_at").order("id")),fetchAll(()=>SB.from("job_applications").select(COLS).order("created_at",{ascending:false}).order("id")),fetchAll(()=>SB.from("job_interviews").select("*").order("starts_at").order("id"))]), e=r.find(x=>x.error);
+  const r=await Promise.all([fetchAll(()=>SB.from("job_roles").select("*").order("created_at").order("id")),applicants(COLS+",date_of_birth").then(r=>r.error&&/date_of_birth/.test(r.error.message)?applicants(COLS):r),fetchAll(()=>SB.from("job_interviews").select("*").order("starts_at").order("id"))]), e=r.find(x=>x.error);
   if(e){ if(notSetUp(e.error)) $("main").innerHTML='<div class="msg warn"><span>One step left: run <b>add_recruitment.sql</b> in Supabase (SQL Editor, New query), then reload this page.</span></div>'; else if(!roles.length) $("main").innerHTML='<div class="msg warn"><span>Recruitment could not be loaded. Check your connection and reload the page.</span></div>'; else toast("Could not refresh the list"); return false; }
   [roles,apps,ivs]=r.map(x=>x.data);
   const f=document.activeElement&&document.activeElement.id==="find"?$("find").selectionStart:-1; render(); if(f>=0&&$("find")){ $("find").focus(); $("find").setSelectionRange(f,f); }

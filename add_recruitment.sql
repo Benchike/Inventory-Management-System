@@ -78,6 +78,7 @@ create table if not exists public.job_applications (
   cv_at          timestamptz,                              -- when the CV file arrived
   created_at     timestamptz not null default now()
 );
+alter table public.job_applications add column if not exists date_of_birth date;   -- empty on applications sent before this was asked
 create unique index if not exists job_applications_once_idx on public.job_applications (role_id, lower(email));
 create index if not exists job_applications_date_idx on public.job_applications (created_at desc);
 
@@ -157,7 +158,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     when public.job_is_open(r) or public.has_tool('recruitment') then
       jsonb_build_object('open', public.job_is_open(r), 'slug', r.slug, 'title', r.title, 'engagement', r.engagement, 'compensation', r.compensation,
         'pay_note', r.pay_note, 'overview', r.overview, 'responsibilities', r.responsibilities, 'requirements', r.requirements,
-        'questions', r.questions, 'cv_mode', r.cv_mode, 'closes_on', r.closes_on)
+        'questions', r.questions, 'cv_mode', r.cv_mode, 'closes_on', r.closes_on, 'dob', true)
     when r.status <> 'Draft' then jsonb_build_object('open', false, 'title', r.title) end
   from public.job_roles r where r.slug = lower(trim(p_slug));
 $$;
@@ -166,7 +167,7 @@ $$;
 create or replace function public.submit_job_application(p_slug text, p jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  r public.job_roles; q jsonb; a jsonb; v text; opts jsonb; given jsonb; res jsonb := '[]'::jsonb; n bigint; v_path text; v_ref text; v_years text;
+  r public.job_roles; q jsonb; a jsonb; v text; opts jsonb; given jsonb; res jsonb := '[]'::jsonb; n bigint; v_path text; v_ref text; v_years text; v_dob date;
   ext text := lower(coalesce(p ->> 'cv_ext', ''));
   f_name text := trim(coalesce(p ->> 'full_name', '')); f_mail text := lower(trim(coalesce(p ->> 'email', ''))); f_phone text := trim(coalesce(p ->> 'phone', ''));
 begin
@@ -177,6 +178,8 @@ begin
   if length(f_name) not between 3 and 120 then raise exception 'Enter your full name'; end if;
   if f_mail !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(f_mail) > 200 then raise exception 'Enter a valid email address'; end if;
   if length(regexp_replace(f_phone, '\D', '', 'g')) not between 7 and 15 or length(f_phone) > 30 then raise exception 'Enter a valid phone number'; end if;
+  begin v_dob := (p ->> 'date_of_birth')::date; exception when others then v_dob := null; end;
+  if v_dob is null or v_dob < current_date - interval '91 years' or v_dob > current_date - interval '15 years' + interval '1 day' then raise exception 'Enter your date of birth'; end if;
   if trim(coalesce(p ->> 'location', '')) = '' then raise exception 'Enter where you live'; end if;
   if trim(coalesce(p ->> 'qualification', '')) = '' then raise exception 'Choose your highest qualification'; end if;
   if trim(coalesce(p ->> 'course', '')) = '' then raise exception 'Enter your course of study, or None'; end if;
@@ -224,8 +227,8 @@ begin
   n := nextval('public.job_application_seq');
   v_ref := 'APP-' || lpad(n::text, greatest(4, length(n::text)), '0');
   begin
-    insert into public.job_applications (ref, role_id, full_name, email, phone, location, qualification, course, school, years, current_job, answers, cv_path, cv_name)
-    values (v_ref, r.id, f_name, f_mail, f_phone, left(trim(p ->> 'location'), 150), left(trim(p ->> 'qualification'), 100), left(trim(coalesce(p ->> 'course', '')), 150),
+    insert into public.job_applications (ref, role_id, full_name, email, phone, date_of_birth, location, qualification, course, school, years, current_job, answers, cv_path, cv_name)
+    values (v_ref, r.id, f_name, f_mail, f_phone, v_dob, left(trim(p ->> 'location'), 150), left(trim(p ->> 'qualification'), 100), left(trim(coalesce(p ->> 'course', '')), 150),
             left(trim(coalesce(p ->> 'school', '')), 150), v_years::int, left(trim(coalesce(p ->> 'current_job', '')), 200), res, v_path, left(coalesce(p ->> 'cv_name', ''), 150));
   exception when unique_violation then raise exception 'An application with this email address has already been sent for this role';
   end;
