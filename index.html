@@ -562,7 +562,11 @@ function isAdmin(){return USER&&USER.email===(window.KIRU_CONFIG.ADMIN_EMAIL||""
 
 /* ============ AUTH ============ */
 // Name collected at sign-up (stored in the account's user_metadata); older accounts fall back to the email name.
+// Names for accounts that were created without one
+const STAFF_NAMES={"benokpala@ourkiru.com":["Benedict","Okpala"],"cole@ourkiru.com":["Abayomi","Cole"]};
 function displayName(u,firstOnly){
+  const known=STAFF_NAMES[((u&&u.email)||"").trim().toLowerCase()];
+  if(known) return firstOnly?known[0]:known.join(" ");
   const m=(u&&u.user_metadata)||{};
   const full=((m.first_name||"")+" "+(m.last_name||"")).trim()||(m.full_name||"").trim();
   if(full) return firstOnly?(m.first_name||full.split(" ")[0]):full;
