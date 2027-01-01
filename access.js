@@ -18,6 +18,7 @@
       {key:"requests",ic:"cash",nm:"Cash Requests",ds:"Request cash or claim back what you spent",href:"cash-requests.html"},
       {key:"expenses",ic:"wallet",nm:"Operating Expenses",ds:"Fuel, transport, site labour & daily costs",href:"operating-expenses.html"},
       {key:"payroll",ic:"payroll",nm:"Payroll",ds:"Salaries, contract fees & staff payments",href:"payroll.html"},
+      {key:"recruitment",ic:"brief",nm:"Recruitment",ds:"Open roles, applicants & interviews",href:"recruitment.html"},
       {key:"tasks",ic:"check",nm:"Task Management",ds:"Manage your tasks & assign work to the team",href:"task-tracker.html"},
       {key:"site_assessments",ic:"site",nm:"Site Assessment Manager",ds:"Technical site visits & energy audits",href:"site-assessment-manager.html"},
       {key:"projects",ic:"pin",nm:"Project Manager",ds:"Materials, costs, labour & maintenance per project",href:"project-site-manager.html"},
@@ -38,7 +39,7 @@
 
   // The rules from before the dashboard existed. Used only until add_admin_dashboard.sql has been run.
   var OLD_EMAILS = ["benokpala@ourkiru.com", "cole@ourkiru.com"];
-  var OLD_RESTRICTED = /^(lif_|allon_invoices$|sales_targets$|requests$|expenses$|payroll$)/;
+  var OLD_RESTRICTED = /^(lif_|allon_invoices$|sales_targets$|requests$|expenses$|payroll$|recruitment$)/;
 
   var CACHE = "kiru_access_v1", me = null;
 

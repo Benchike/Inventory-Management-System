@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Work at Kiru Energy</title>
+<meta name="description" content="See the role and apply online. It takes about five minutes.">
+<meta property="og:title" content="Work at Kiru Energy">
+<meta property="og:description" content="See the role and apply online. It takes about five minutes.">
+<meta property="og:image" content="https://team.ourkiru.com/logo-light.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#00a4ff;--deep:#0071b3;--navy:#021431;--red:#b93430;--line:#d5dfeb;--muted:#516075;--tint:#eaf5fd;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--navy);background:#fff;line-height:1.6;font-size:1rem}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header.wrap{padding-top:22px;padding-bottom:22px}header img{height:42px;display:block}
+h1{font-size:clamp(2rem,6vw,2.9rem);font-weight:800;letter-spacing:-.04em;line-height:1.08;margin:14px 0 20px}
+h2{font-size:1.2rem;font-weight:800;letter-spacing:-.02em;margin:34px 0 10px}
+.facts{display:flex;flex-wrap:wrap;gap:14px 44px;background:var(--tint);border-radius:14px;padding:18px 22px}
+.facts span{display:block;font-size:.88rem;color:var(--muted)}.facts b{font-size:1.08rem;font-weight:700;display:block}
+.btn{min-height:50px;padding:0 26px;border-radius:12px;border:1px solid var(--blue);background:var(--blue);color:#04121f;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.alt{background:#fff;border-color:var(--line)}.btn:hover{filter:brightness(.96)}.btn:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+ul.l{list-style:none;display:grid;gap:9px}ul.l li{padding-left:22px;position:relative}ul.l li::before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.formbg{background:#f3f7fb;border-top:1px solid var(--line);margin-top:46px;padding:34px 0 60px}
+form h2{font-size:1.6rem;margin:0 0 4px}.sub{color:var(--muted)}
+fieldset{border:none;margin-top:30px}legend{font-size:1.1rem;font-weight:800;letter-spacing:-.015em;padding:0;margin-bottom:12px}
+.g{display:grid;gap:18px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.q>label,.q>.lb{display:block;font-weight:700;font-size:.95rem;margin-bottom:6px}.q small{font-weight:500;color:var(--muted);font-size:.86rem}
+input[type=text],input[type=email],input[type=tel],select,textarea{width:100%;min-height:50px;border:1px solid #b9c7d8;border-radius:11px;background:#fff;padding:0 14px}
+textarea{padding:12px 14px;min-height:130px;resize:vertical;display:block}
+.bad input[type=text],.bad input[type=email],.bad input[type=tel],.bad select,.bad textarea,.bad .opts,.bad .up{border-color:var(--red)}
+.er{color:var(--red);font-weight:700;font-size:.9rem;margin-top:6px}
+.opts{border:1px solid #b9c7d8;border-radius:11px;background:#fff;overflow:hidden}
+.opts label{display:flex;gap:12px;align-items:center;padding:12px 14px;min-height:48px;cursor:pointer;border-bottom:1px solid #e6edf5}.opts label:last-child{border:none}.opts label:hover{background:var(--tint)}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#0087d6}
+.pills{display:flex;flex-wrap:wrap;gap:9px}.pills label{display:flex;gap:10px;align-items:center;min-height:46px;padding:0 16px 0 13px;border:1px solid #b9c7d8;border-radius:11px;background:#fff;cursor:pointer}.pills label:hover{background:var(--tint)}.pills label:has(:checked){border-color:#0087d6;background:var(--tint);font-weight:600}.bad .pills label{border-color:var(--red)}
+.rate{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,64px);align-items:center;padding:0 8px 0 14px;border-bottom:1px solid #e6edf5}.rate:last-child{border:none}
+.rate>span{padding:11px 0;font-weight:600;font-size:.95rem}.rate label{padding:0;border:none;justify-content:center;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted);min-height:58px}
+.up{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px dashed #8fa6bf;border-radius:11px;background:#fff;padding:16px}
+.up .btn{position:relative}.up input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.up b{overflow-wrap:anywhere}
+.end{margin-top:30px;display:grid;gap:14px;justify-items:start}.end p{font-size:.9rem;color:var(--muted)}
+.box{border:1px solid var(--line);border-radius:14px;padding:24px;margin-top:26px;background:#fff}.box h2{margin-top:0}
+.job{display:block;border:1px solid var(--line);border-radius:14px;padding:20px 22px;text-decoration:none;color:inherit;margin-top:14px}.job:hover{border-color:var(--blue)}.job b{font-size:1.2rem;font-weight:800;letter-spacing:-.02em;color:var(--deep)}.job span{display:block;color:var(--muted);font-size:.94rem}
+.pre{background:var(--navy);color:#fff;padding:12px 20px;text-align:center;font-weight:600;font-size:.94rem}
+@media(max-width:560px){.two{grid-template-columns:1fr}.rate{grid-template-columns:repeat(4,1fr);padding:0 8px 6px}.rate>span{grid-column:1/-1;padding:12px 6px 0}.end .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="pre"></div>
+<header class="wrap"><img src="/logo-light.png" alt="Kiru Energy"></header>
+<main id="main"><div class="wrap"><p class="sub">Loading…</p></div></main>
+<noscript><div class="wrap">Please switch on JavaScript to apply.</div></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const Q=new URLSearchParams(location.search), slug=(Q.get("role")||"").trim().toLowerCase(), preview=Q.has("preview");
+// Applicants are never signed in here, even on a computer where a Kiru account is. The preview uses the account, to show drafts.
+const SB=window.supabase.createClient("https://mfthkjtoggofjjmwyekt.supabase.co","sb_publishable_la6NVRk4WPj5e4FDNB_rMQ_ArsAf3jV",preview?{}:{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"kiru-apply"}});
+const $=id=>document.getElementById(id), esc=s=>(s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const day=s=>new Date(s+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+const QUALS=["Secondary school certificate","Trade or technical certificate","ND / NCE","HND","Bachelor's degree","Master's degree or higher"], LEVELS=["None","Basic","Good","Expert"];
+const TYPES={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",jpg:"image/jpeg",png:"image/png"};
+const extOf=f=>{ const e=(f.name.split(".").pop()||"").toLowerCase().replace("jpeg","jpg"); return TYPES[e]?e:Object.keys(TYPES).find(k=>TYPES[k]===f.type)||""; };
+const DRAFT="kiru_apply_draft_"+slug, SENT="kiru_apply_sent_"+slug;
+const get=(s,k)=>{ try{ return JSON.parse(s.getItem(k)||"null"); }catch(e){ return null; } }, put=(s,k,v)=>{ try{ v?s.setItem(k,JSON.stringify(v)):s.removeItem(k); }catch(e){} };
+let job=null, cv=null;
+const wrap=h=>{ $("main").innerHTML=`<div class="wrap">${h}</div>`; };
+const fail=()=>wrap(`<div class="box"><h2>This page could not load</h2><p>Check your internet connection and try again.</p><p style="margin-top:16px"><button class="btn" onclick="location.reload()">Try again</button></p></div>`);
+async function rpc(n,a){ try{ return await SB.rpc(n,a); }catch(e){ return {error:e}; } }
+
+async function list(note){
+  const r=await rpc("open_jobs"); if(r.error) return fail();
+  const l=r.data||[];
+  wrap(`${note||""}<h1>${l.length?"Open roles at Kiru Energy":"No open roles right now"}</h1>${l.length?"":"<p>Please check back later.</p>"}${l.map(j=>`<a class="job" href="?role=${encodeURIComponent(j.slug)}"><b>${esc(j.title)}</b><span>${esc([j.engagement,j.compensation].filter(Boolean).join(" · "))}</span>${j.closes_on?`<span>Apply by ${day(j.closes_on)}</span>`:""}</a>`).join("")}`);
+}
+
+const bullets=(t,a)=>a&&a.length?`<h2>${t}</h2><ul class="l">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"";
+const field=(id,label,html,req=true,group)=>`<div class="q" id="w_${id}" data-req="${req?1:""}">${group?`<div class="lb" id="l_${id}">${label}${req?"":" <small>(optional)</small>"}</div>`:`<label for="${id}">${label}${req?"":" <small>(optional)</small>"}</label>`}${html}</div>`;
+const text=(id,x="")=>`<input type="text" id="${id}" name="${id}" maxlength="150" ${x}>`;
+const choose=(id,o)=>`<select id="${id}" name="${id}"><option value="">Choose one</option>${o.map(v=>`<option>${esc(v)}</option>`).join("")}</select>`;
+function ask(q,i){
+  const id="a"+i, o=q.options||[], L=esc(q.label), radios=(v,t)=>`<div class="pills" role="${t==="radio"?"radiogroup":"group"}" aria-labelledby="l_${id}">${v.map(x=>`<label><input type="${t}" name="${id}" value="${esc(x)}">${esc(x)}</label>`).join("")}</div>`;
+  switch(q.type){
+    case "long": return field(id,L,`<textarea id="${id}" name="${id}" maxlength="3000"></textarea>`,q.required);
+    case "number": return field(id,L,text(id,'inputmode="decimal"'),q.required);
+    case "yesno": return field(id,L,radios(["Yes","No"],"radio"),q.required,1);
+    case "one": return field(id,L,o.length>6?choose(id,o):radios(o,"radio"),q.required,o.length<=6);
+    case "many": return field(id,L+" <small>(choose all that apply)</small>",radios(o,"checkbox"),q.required,1);
+    case "rating": return field(id,L,`<div class="opts">${o.map((x,k)=>`<div class="rate" role="radiogroup" aria-label="${esc(x)}"><span>${esc(x)}</span>${LEVELS.map(v=>`<label><input type="radio" name="${id}_${k}" value="${v}">${v}</label>`).join("")}</div>`).join("")}</div>`,q.required,1);
+    default: return field(id,L,`<input type="text" id="${id}" name="${id}" maxlength="300">`,q.required);
+  }
+}
+const cvBox=()=>`<div class="up"><label class="btn alt">Choose file<input type="file" id="cv" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" aria-label="Choose your CV"></label><span id="cvN">PDF, Word or a clear photo, up to 5 MB</span></div>`;
+function wireCv(done){
+  $("cv").onchange=e=>{ const f=e.target.files[0]; if(!f) return; err("cv","");
+    const bad=!extOf(f)?"Choose a PDF, a Word document or a photo (JPG or PNG).":f.size>5242880?"This file is over 5 MB. Choose a smaller one.":!f.size?"This file is empty. Choose another one.":"";
+    if(bad){ cv=null; $("cvN").textContent="No file chosen"; return err("cv",bad); }
+    cv=f; $("cvN").innerHTML=`<b>${esc(f.name)}</b>`; if(done) done(); };
+}
+function err(id,m){ const w=$("w_"+id); if(!w) return; w.classList.toggle("bad",!!m); let p=w.querySelector(".er"); if(!m){ if(p) p.remove(); return; } if(!p){ p=document.createElement("div"); p.className="er"; p.setAttribute("role","alert"); w.appendChild(p); } p.textContent=m; }
+
+function form(){
+  return `<section class="formbg" id="apply"><form class="wrap" novalidate><h2>Apply for this role</h2><p class="sub">It takes about five minutes.</p>
+   <fieldset><legend>About you</legend><div class="g">${field("full_name","Full name",text("full_name",'autocomplete="name"'))}
+    <div class="two">${field("phone","Phone number <small>(WhatsApp if possible)</small>",'<input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="30">')}${field("email","Email address",'<input type="email" id="email" name="email" autocomplete="email" maxlength="200">')}</div>
+    ${field("location","Where do you live? <small>(area and state)</small>",text("location",'autocomplete="address-level2"'))}</div></fieldset>
+   <fieldset><legend>Education</legend><div class="g">${field("qualification","Highest qualification",choose("qualification",QUALS))}
+    <div class="two">${field("course","Course of study",text("course"),false)}${field("school","School",text("school"),false)}</div></div></fieldset>
+   <fieldset><legend>Experience</legend><div class="g"><div class="two">${field("years","Years of experience in this kind of work",'<input type="text" id="years" name="years" inputmode="numeric" maxlength="2">')}${field("current_job","Current or last job, and company",text("current_job"),false)}</div>
+    ${job.questions.map(ask).join("")}</div></fieldset>
+   ${job.cv_mode==="none"?"":`<fieldset><legend>Your CV</legend>${field("cv","Attach your CV",cvBox(),job.cv_mode==="required",1)}</fieldset>`}
+   <div class="end"><div id="top" class="er" role="alert"></div><p>Kiru Energy will use these details only to consider you for a job.</p><button class="btn" id="send">Send application</button></div></form></section>`;
+}
+function show(){
+  document.title=job.title+" at Kiru Energy"; const sent=!preview&&get(localStorage,SENT);
+  $("main").innerHTML=`<div class="wrap"><h1>${esc(job.title)}</h1><div class="facts">${[["Engagement",job.engagement],["Compensation",job.compensation,job.pay_note],["Apply by",job.closes_on&&day(job.closes_on)]].filter(x=>x[1]).map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b>${x[2]?`<span>${esc(x[2])}</span>`:""}</div>`).join("")}</div>
+    ${sent?"":'<p style="margin-top:22px"><a class="btn" href="#apply">Apply now</a></p>'}<div id="sent"></div>
+    ${job.overview?`<h2>About the role</h2><p style="white-space:pre-line">${esc(job.overview)}</p>`:""}${bullets("What you will do",job.responsibilities)}${bullets("What you need",job.requirements)}</div>${sent?'<div style="height:60px"></div>':form()}`;
+  if(sent) return finish(sent);
+  const f=document.querySelector("form"); if($("cv")) wireCv();
+  const d=!preview&&get(sessionStorage,DRAFT); if(d) for(const [n,v] of d) f.querySelectorAll(`[name="${n}"]`).forEach(e=>{ if(/radio|checkbox/.test(e.type)) e.checked=e.checked||e.value===v; else e.value=v; });
+  f.oninput=e=>{ const w=e.target.closest(".q"); if(w&&w.id!=="w_cv") err(w.id.slice(2),""); if(!preview) put(sessionStorage,DRAFT,[...new FormData(f)].filter(x=>typeof x[1]==="string")); };
+  f.onsubmit=e=>{ e.preventDefault(); send(f); };
+}
+async function send(f){
+  const D=new FormData(f), p={answers:{}}, bad=[]; $("top").textContent="";
+  const need=(id,m)=>{ err(id,m); if(m) bad.push(id); };
+  ["full_name","phone","email","location","qualification","course","school","years","current_job"].forEach(k=>p[k]=String(D.get(k)||"").trim());
+  need("full_name",p.full_name.length<3?"Enter your full name.":""); const n=p.phone.replace(/\D/g,"").length; need("phone",n<7||n>15?"Enter a valid phone number.":"");
+  need("email",/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)?"":"Enter a valid email address."); need("location",p.location?"":"Enter where you live."); need("qualification",p.qualification?"":"Choose your highest qualification.");
+  need("years",/^\d{1,2}$/.test(p.years)&&+p.years<=60?"":"Enter a number, for example 3. Enter 0 if you have none.");
+  job.questions.forEach((q,i)=>{ const id="a"+i, o=q.options||[]; let v, m="";
+    if(q.type==="many"){ v=D.getAll(id); if(q.required&&!v.length) m="Choose at least one."; }
+    else if(q.type==="rating"){ v={}; o.forEach((x,k)=>{ const g=D.get(id+"_"+k); if(g) v[x]=g; }); if(q.required&&Object.keys(v).length<o.length) m="Choose a level on every line."; }
+    else { v=String(D.get(id)||"").trim(); if(q.type==="number"){ v=v.replace(/,/g,""); if(v&&!/^\d{1,12}(\.\d{1,2})?$/.test(v)) m="Enter a number."; } if(!m&&q.required&&!v) m=q.type==="one"||q.type==="yesno"?"Choose one.":"Please answer this."; }
+    need(id,m); p.answers[q.id]=v; });
+  if(job.cv_mode!=="none"){ need("cv",job.cv_mode==="required"&&!cv?"Attach your CV.":""); if(cv){ p.cv_ext=extOf(cv); p.cv_name=cv.name; } }
+  if(bad.length){ $("top").textContent=bad.length===1?"One answer needs your attention.":bad.length+" answers need your attention."; const w=$("w_"+bad[0]); w.scrollIntoView({block:"center"}); const e=w.querySelector("input,select,textarea"); if(e) e.focus({preventScroll:true}); return; }
+  if(preview){ $("top").textContent="This is a preview, so nothing was sent. The form is filled in correctly."; return; }
+  const b=$("send"); b.disabled=true; b.textContent="Sending…";
+  const r=await rpc("submit_job_application",{p_slug:slug,p});
+  if(r.error){ b.disabled=false; b.textContent="Send application"; $("top").textContent=r.error.code?r.error.message+(/[.!?]$/.test(r.error.message)?"":"."):"It was not sent. Check your internet connection and try again. Your answers are still here."; return; }
+  const s={ref:r.data.ref,path:r.data.cv_path}; put(localStorage,SENT,s); put(sessionStorage,DRAFT,null);
+  if(s.path) await upload(s);
+  show(); $("sent").scrollIntoView({block:"center"});
+}
+// Whatever the upload call says, the database is asked whether the file is there: a reply can get lost on a weak network
+async function upload(s){
+  try{ await SB.storage.from("job-cvs").upload(s.path,cv,{contentType:TYPES[extOf(cv)],upsert:false}); }catch(e){}
+  const r=await rpc("job_cv_received",{p_path:s.path}); if(!r.error&&r.data){ s.path=null; put(localStorage,SENT,s); return true; } return false;
+}
+function finish(s){
+  $("sent").innerHTML=s.path?`<div class="box" role="status"><h2>One step left: your CV</h2><p>We have your answers (${esc(s.ref)}), but your CV did not upload. Choose it ${cv?"again or try once more":"again"}.</p><div class="q" id="w_cv" style="margin-top:16px">${cvBox()}</div><p style="margin-top:16px"><button class="btn" id="again">Upload CV</button></p></div>`
+    :`<div class="box" role="status"><h2>Your application was sent</h2><p>Thank you. Your application number is <b>${esc(s.ref)}</b>. If you are selected for an interview, we will contact you by phone or email.</p></div>`;
+  if(!s.path) return;
+  wireCv(); if(cv) $("cvN").innerHTML=`<b>${esc(cv.name)}</b>`;
+  $("again").onclick=async()=>{ if(!cv) return err("cv","Choose your CV first."); const b=$("again"); b.disabled=true; b.textContent="Uploading…"; await upload(s); if(s.path){ b.disabled=false; b.textContent="Upload CV"; err("cv","It did not upload. Check your internet connection and try again."); } else finish(s); };
+}
+(async()=>{
+  if(!slug) return list();
+  const r=await rpc("open_job",{p_slug:slug}); if(r.error) return fail();
+  job=r.data; if(!job||(!job.open&&!preview)||!job.questions) { const was=get(localStorage,SENT); return list(`<div class="box"><h2>${job?esc(job.title)+" is no longer open":"This role was not found"}</h2><p>${job?"We have stopped taking applications for this role.":"The link may be incomplete."}${was?` We have your application, ${esc(was.ref)}.`:""}</p></div>`); }
+  if(preview) $("pre").innerHTML='<div class="pre">Preview. Nothing you enter here is sent.</div>';
+  show();
+})();
+</script>
+</body>
+</html>
