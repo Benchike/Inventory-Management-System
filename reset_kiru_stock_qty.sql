@@ -1,31 +1,41 @@
 -- =====================================================================
---  One-off: reset every Kiru Workspace stock quantity to 0
---  (pending a manual stock count / re-entry).
+--  Set every Kiru Workspace stock quantity to 0, ready for a new count.
+--  Run in Supabase → SQL Editor → New query. Can be used again any time.
 --
---  Scope: public.items only. LIF stock (public.lif_items) is NOT touched.
---  Run once in the Supabase SQL Editor.
+--  Only the quantity changes. No item is deleted, and names, codes, costs
+--  and reorder levels stay as they are. LIF stock (lif_items) is NOT touched.
 --
---  A backup of the current quantities is saved first in
---  public.items_qty_backup_20261206 so the old figures can be looked up
---  or restored. To restore:
+--  Every run first saves the current quantities in items_qty_backups.
+--  To undo the latest reset (this also replaces any quantity entered since,
+--  for the items that were reset), run:
 --    update public.items i set qty = b.qty, updated_at = now()
---      from public.items_qty_backup_20261206 b where b.id = i.id;
---  Once you no longer need it:
---    drop table public.items_qty_backup_20261206;
+--      from public.items_qty_backups b
+--     where b.item_id = i.id
+--       and b.saved_at = (select max(saved_at) from public.items_qty_backups);
 -- =====================================================================
-
 begin;
 
-create table if not exists public.items_qty_backup_20261206 as
-  select id, name, sku, qty, now() as backed_up_at
-  from public.items;
+create table if not exists public.items_qty_backups (
+  saved_at  timestamptz not null default now(),
+  item_id   uuid not null,
+  name      text,
+  sku       text,
+  qty       numeric,
+  primary key (saved_at, item_id)
+);
+alter table public.items_qty_backups enable row level security;   -- no rules: only readable here in the SQL Editor
 
-update public.items
-   set qty = 0,
-       updated_at = now()
- where coalesce(qty, 0) <> 0;
+lock table public.items in share row exclusive mode;              -- nobody can change stock between the backup and the reset
+
+insert into public.items_qty_backups (item_id, name, sku, qty)
+select id, name, sku, qty from public.items where qty is distinct from 0;
+
+update public.items set qty = 0, updated_at = now() where qty is distinct from 0;
 
 commit;
 
--- Check: should return 0 rows
-select id, name, qty from public.items where coalesce(qty, 0) <> 0;
+-- Check: items_not_zero should be 0
+select count(*) as items_kept,
+       count(*) filter (where qty is distinct from 0) as items_not_zero,
+       (select count(*) from public.items_qty_backups where saved_at = (select max(saved_at) from public.items_qty_backups)) as quantities_in_latest_backup
+  from public.items;
