@@ -82,7 +82,8 @@
   .linehead,.lineitem{display:grid;gap:7px;align-items:center}
   .linehead.cols-po,.lineitem.cols-po{grid-template-columns:1fr 70px 110px 32px}
   .linehead.cols-mro,.lineitem.cols-mro{grid-template-columns:1fr 55px 80px 100px 32px}
-  .linehead.cols-log,.lineitem.cols-log{grid-template-columns:1fr 130px 32px}
+  .linehead.cols-sup,.lineitem.cols-sup{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 64px 106px 32px}
+  @media(max-width:640px){.linehead.cols-sup,.lineitem.cols-sup{grid-template-columns:90px minmax(0,1fr) 32px}.cols-sup>:nth-child(1){grid-area:1/1/2/3}.cols-sup>:nth-child(2){grid-area:2/1/3/4}.cols-sup>:nth-child(3){grid-area:3/1}.cols-sup>:nth-child(4){grid-area:3/2/4/4}.cols-sup>:nth-child(5){grid-area:1/3}.linehead.cols-sup span:nth-child(2){text-align:left}.lineitem.cols-sup{padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}}
   .linehead span{font-size:.6rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
   .linehead span:not(:first-child){text-align:center}
   .lineitem{margin-bottom:7px}.lineitem .num{text-align:right}
@@ -484,7 +485,7 @@ async function saveDocDB(kind,d){
   const row={kind,no:noData,doc_date:d.date,status:"draft",note:d.note||"",lines:d.lines,
     prepared_by:d.preparedBy||"",approved_by:d.approvedBy||"",approver_title:d.approverTitle||"",
     signature:d.sig||"",created_by:(USER&&USER.email)||""};
-  if(kind==="po"){row.supplier=d.supplier||""; if((d.logistics||[]).length)row.logistics=d.logistics;} else {row.requested_by=d.requestedBy||"";row.project=d.project||"";row.purpose=d.purpose||"";}
+  if(kind==="po"){row.supplier=poSuppliers(d).join(", ");} else {row.requested_by=d.requestedBy||"";row.project=d.project||"";row.purpose=d.purpose||"";}
   const {error}=await SB.from(tbl("documents")).insert(row);
   if(error){toast("Save failed: "+error.message);return null;}
   await pull(); return noData;
@@ -515,9 +516,9 @@ async function createMissingPOItems(lines){
 }
 async function updatePODB(d){
   const row={doc_date:d.date,note:d.note||"",lines:d.lines,
-    supplier:d.supplier||"",
+    supplier:poSuppliers(d).join(", "),
     approved_by:d.approvedBy||"",approver_title:d.approverTitle||"",signature:d.sig||""};
-  if((d.logistics||[]).length||d._hadLogistics)row.logistics=d.logistics||[];
+  if(d._hadLogistics)row.logistics=d.logistics||[];
   const {error}=await SB.from(tbl("documents")).update(row).eq("id",d.id).eq("status","draft");
   if(error){toast("Update failed: "+error.message);return false;}
   await pull(); return true;
@@ -1035,7 +1036,7 @@ async function dashOpenDelivery(id){
 }
 function allTx(){
   const out=[];
-  DB.pos.filter(p=>p.status==="received").forEach(p=>p.lines.forEach(l=>out.push({date:p.date||p.receivedDate,type:"IN",itemId:l.itemId,qty:l.qty,cost:l.cost,ref:p.no,party:p.supplier})));
+  DB.pos.filter(p=>p.status==="received").forEach(p=>p.lines.forEach(l=>out.push({date:p.date||p.receivedDate,type:"IN",itemId:l.itemId,qty:l.qty,cost:l.cost,ref:p.no,party:lineSup(p,l)})));
   DB.mros.filter(m=>m.status==="issued").forEach(m=>m.lines.forEach(l=>{
     if(l.packageId){
       const pkg=pkgById(l.packageId);
@@ -1294,13 +1295,13 @@ function bosForm(){
 <script>
 /* ============ SHARED DOC LINE EDITOR ============ */
 function lineEditor(kind){
-  const showCost=kind==="po", cls=showCost?"cols-po":"cols-mro";
+  const showCost=kind==="po", cls=showCost?"cols-sup":"cols-mro";
   const header=showCost
-    ? `<span>Item <small style="font-weight:500;color:var(--muted)">(new names are added to inventory)</small></span><span>Qty</span><span>Unit cost (₦)</span><span></span>`
+    ? `<span>Item <small style="font-weight:500;color:var(--muted)">(new names are added to inventory)</small></span><span>Supplier</span><span>Qty</span><span>Unit cost (₦)</span><span></span>`
     : `<span>Item</span><span>Qty</span><span>Available</span><span>Unit cost (₦)</span><span></span>`;
   return `<div class="linehead ${cls}">${header}</div>
     <div id="lineRows"></div>
-    ${showCost?`<datalist id="itemDL">${DB.items.map(i=>`<option value="${esc(i.name)}">${i.sku?esc(i.sku):''}</option>`).join("")}</datalist>`:''}
+    ${showCost?`<datalist id="itemDL">${DB.items.map(i=>`<option value="${esc(i.name)}">${i.sku?esc(i.sku):''}</option>`).join("")}</datalist><datalist id="supDL">${supplierList().map(s=>`<option value="${esc(s)}">`).join("")}</datalist>`:''}
     <button class="btn ghost sm" id="addLine" style="width:100%;border-style:dashed;margin-top:3px">+ Add line</button>`;
 }
 function pkgById(id){return DB.bosPackages.find(p=>p.id===id);}
@@ -1312,15 +1313,16 @@ function packageFulfillable(pkg){
   }));
 }
 function renderLines(kind){
-  const showCost=kind==="po", cls=showCost?"cols-po":"cols-mro", c=$("lineRows"); if(!c)return; c.innerHTML="";
+  const showCost=kind==="po", cls=showCost?"cols-sup":"cols-mro", c=$("lineRows"); if(!c)return; c.innerHTML="";
   draft.lines.forEach((l,idx)=>{
     const r=document.createElement("div"); r.className="lineitem "+cls;
+    const supField=showCost?`<input data-i="${idx}" data-f="supplier" list="supDL" autocomplete="off" maxlength="120" aria-label="Supplier" placeholder="Supplier" value="${esc(l.supplier||"")}">`:"";
     if(l.packageId){
       const pkg=pkgById(l.packageId);
       const unitCost=pkg?ngn.format(packageCost(pkg)):"—";
       const fulfillable=pkg?packageFulfillable(pkg):0;
       r.innerHTML=`<div style="font-size:.82rem;font-weight:700;padding:8px 0">🧩 ${esc(pkg?pkg.name:"(package removed)")}<div style="font-size:.66rem;color:var(--muted);font-weight:500">BOS package · ${pkg?(pkg.components||[]).length:0} components</div></div>
-        <input class="num" type="number" data-i="${idx}" data-f="qty" value="${l.qty}">
+        ${supField}<input class="num" type="number" data-i="${idx}" data-f="qty" value="${l.qty}">
         ${showCost?`<div style="font-size:.78rem;font-weight:700;text-align:right;color:var(--muted)" title="Live package cost — receiving a package doesn't override each component's registered cost">${unitCost}</div>`
                   :`<div style="font-size:.78rem;font-weight:700;text-align:center;color:${fulfillable<(l.qty||0)?'var(--red)':'var(--muted)'}">${fulfillable} pkgs</div>
                     <div style="font-size:.78rem;font-weight:700;text-align:right;color:var(--muted)">${unitCost}</div>`}
@@ -1334,7 +1336,7 @@ function renderLines(kind){
         : `<select data-i="${idx}" data-f="itemId"><option value="">— select item —</option>
           ${DB.items.map(i=>`<option value="${i.id}" ${i.id===l.itemId?'selected':''}>${esc(i.name)}${i.sku?' ('+esc(i.sku)+')':''}</option>`).join("")}</select>`;
       r.innerHTML=`${itemField}
-        <input class="num" type="number" data-i="${idx}" data-f="qty" value="${l.qty}">
+        ${supField}<input class="num" type="number" data-i="${idx}" data-f="qty" value="${l.qty}">
         ${showCost?`<input class="num" type="text" inputmode="numeric" data-i="${idx}" data-f="cost" value="${Number(l.cost||0).toLocaleString('en-US')}">`
                   :`<div style="font-size:.78rem;font-weight:700;text-align:center;color:${it&&(it.qty||0)<(l.qty||0)?'var(--red)':'var(--muted)'}">${avail}</div>
                     <div style="font-size:.78rem;font-weight:700;text-align:right;color:var(--muted)">${unitCost}</div>`}
@@ -1346,6 +1348,7 @@ function renderLines(kind){
     const i=+e.target.dataset.i,f=e.target.dataset.f;
     if(f==="cost"){fmtCommasEl(e.target);draft.lines[i].cost=parseFloat(e.target.value.replace(/,/g,""))||0; updateDocTotal(kind);}
     else if(f==="qty"){draft.lines[i].qty=parseFloat(e.target.value)||0; updateDocTotal(kind);}
+    else if(f==="supplier"){draft.lines[i].supplier=e.target.value; updateDocTotal(kind);}
     else if(f==="itemName"){
       const v=e.target.value.trim(), ln=draft.lines[i];
       const m=DB.items.find(x=>(x.name||"").trim().toLowerCase()===v.toLowerCase());
@@ -1355,6 +1358,7 @@ function renderLines(kind){
     }
     else{ draft.lines[i].itemId=e.target.value; const it=itemById(e.target.value); if(it&&!draft.lines[i].cost)draft.lines[i].cost=it.cost||0; renderLines(kind); updateDocTotal(kind); }
   }));
+  c.querySelectorAll('[data-f="supplier"]').forEach(el=>el.addEventListener("change",()=>{const l=draft&&draft.lines&&draft.lines[+el.dataset.i];if(!l)return;el.value=l.supplier=tidySup(l);updateDocTotal(kind);}));
   c.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{draft.lines.splice(+b.dataset.del,1);renderLines(kind);updateDocTotal(kind);}));
   updateDocTotal(kind);
 }
@@ -1368,13 +1372,12 @@ function docTotalFromStock(){return draft.lines.reduce((s,l)=>{
 },0);}
 function updateDocTotal(kind){
   const el=$("docTotal"); if(!el)return;
-  if(kind==="po"){ const it=docTotal(), lt=logisticsTotal(draft.logistics);
-    el.textContent=ngn.format(it+lt);
-    if($("itemsTotal"))$("itemsTotal").textContent=ngn.format(it);
-    if($("logTotal"))$("logTotal").textContent=ngn.format(lt);
+  if(kind==="po"){
+    el.textContent=ngn.format(docTotal()+logisticsTotal(draft.logistics));
+    const names=poSuppliers(draft).filter(Boolean);
+    $("supTotals").innerHTML=names.length>1?names.map(n=>`${esc(n)}: <b>${ngn.format(poItemsValue(poPart(draft,n)))}</b>`).join(" · "):"";
     return; }
-  el.textContent = kind==="po" ? ngn.format(docTotal())
-    : `${draft.lines.length} line${draft.lines.length===1?'':'s'} · ${ngn.format(docTotalFromStock())}`;
+  el.textContent = `${draft.lines.length} line${draft.lines.length===1?'':'s'} · ${ngn.format(docTotalFromStock())}`;
 }
 function sigBlock(){
   return `<div class="row2 mb">
@@ -1426,6 +1429,12 @@ function poItemsValue(p){return p.lines.reduce((s,l)=>{
   if(l.packageId){ const pkg=pkgById(l.packageId); return s+(l.qty||0)*(pkg?packageCost(pkg):0); }
   return s+(l.qty||0)*(l.cost||0);
 },0);}
+/* Each PO line has its own supplier. Older POs have one supplier for the whole order, kept on the PO itself. */
+function lineSup(p,l){return (l.supplier||"").trim()||(l.supplier===undefined?(p.supplier||"").trim():"");}
+function poSuppliers(p){return p.lines.length?[...new Set(p.lines.map(l=>lineSup(p,l)))]:[(p.supplier||"").trim()];}
+/* The part of a PO that goes to one supplier. Logistics recorded on an older PO stay with it only while it has one supplier. */
+function poPart(p,name){return poSuppliers(p).length<2?p:{...p,part:true,lines:p.lines.filter(l=>lineSup(p,l)===name),logistics:[]};}
+/* Logistics can no longer be added to a PO. Amounts recorded on older POs still count, so their totals do not change. */
 function logisticsTotal(list){return (list||[]).reduce((s,x)=>s+(Number(x.amount)||0),0);}
 function poValue(p){return poItemsValue(p)+logisticsTotal(p.logistics);}
 function sortPos(list){
@@ -1464,7 +1473,7 @@ function viewPO(){
       </div>
       ${list.length?`<table class="grid"><thead><tr><th class="l">PO No.</th><th class="l">Supplier</th><th class="l">Date</th><th>Lines</th><th>Value</th><th class="c">Receipt</th><th class="c">Status</th><th class="c">Actions</th></tr></thead><tbody>
         ${list.map(p=>`<tr>
-          <td class="l">${esc(p.no)}</td><td class="l" style="font-weight:500">${esc(p.supplier||"—")}</td><td class="l" style="font-weight:500">${fmtDate(p.date)}</td>
+          <td class="l">${esc(p.no)}</td><td class="l" style="font-weight:500">${esc(poSuppliers(p).join(", ")||"—")}</td><td class="l" style="font-weight:500">${fmtDate(p.date)}</td>
           <td>${p.lines.length}</td><td>${ngn.format(poValue(p))}</td>
           <td class="c">
             ${p.paymentReceipt
@@ -1486,7 +1495,7 @@ function viewPO(){
   $("expSup").addEventListener("click",openSupplierExportModal);
   $("newPO").addEventListener("click",()=>{
     if(!DB.items.length){toast("Add stock items first");return;}
-    draft={kind:"po",id:uid(),no:"",date:today(),supplier:"",note:"",lines:[{itemId:"",qty:1,cost:0}],logistics:[],preparedBy:"",approvedBy:"",approverTitle:"",sig:null};
+    draft={kind:"po",id:uid(),no:"",date:today(),note:"",lines:[{itemId:"",supplier:"",qty:1,cost:0}],preparedBy:"",approvedBy:"",approverTitle:"",sig:null};
     viewPO();
   });
   $("view").querySelectorAll("[data-recv]").forEach(b=>b.addEventListener("click",()=>receivePO(b.dataset.recv)));
@@ -1499,7 +1508,7 @@ function viewPO(){
       const ok=await unissueDocDB(p.id); if(!ok)return;
     }
     const fresh=DB.pos.find(x=>x.id===b.dataset.editPo); if(!fresh)return;
-    draft={kind:"po",id:fresh.id,no:fresh.no,date:fresh.date,supplier:fresh.supplier,note:fresh.note,lines:fresh.lines.map(l=>({...l})),
+    draft={kind:"po",id:fresh.id,no:fresh.no,date:fresh.date,note:fresh.note,lines:fresh.lines.map(l=>({...l,supplier:lineSup(fresh,l)})),
       logistics:(fresh.logistics||[]).map(x=>({...x})),_hadLogistics:(fresh.logistics||[]).length>0,
       preparedBy:fresh.preparedBy,approvedBy:fresh.approvedBy,approverTitle:fresh.approverTitle,sig:fresh.sig};
     viewPO();
@@ -1523,15 +1532,20 @@ function viewPO(){
 }
 function supplierList(){
   const set=new Set();
-  DB.pos.forEach(p=>{ const s=(p.supplier||"").trim(); if(s) set.add(s); });
+  DB.pos.forEach(p=>poSuppliers(p).forEach(s=>{ if(s) set.add(s); }));
   return [...set].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
+}
+// The same supplier typed with different capitals or spaces stays one supplier
+function tidySup(line){
+  const s=(line.supplier||"").trim().replace(/\s+/g," ");
+  return [...supplierList(),...draft.lines.filter(l=>l!==line).map(l=>(l.supplier||"").trim())].find(x=>x.toLowerCase()===s.toLowerCase())||s;
 }
 let supSelected=new Set();
 function openSupplierExportModal(){
   const suppliers=supplierList();
   if(!suppliers.length){toast("No suppliers recorded yet");return;}
   supSelected=new Set();
-  $("modalInner").innerHTML=`<h3>Download by supplier</h3><div class="sub">Select one or more suppliers to download all their purchase orders as a single report.</div>
+  $("modalInner").innerHTML=`<h3>Download by supplier</h3><div class="sub">Select one or more suppliers to download everything ordered from them as a single report.</div>
     <div class="mb" style="margin-top:10px"><input id="sup_filter" placeholder="Filter suppliers…"></div>
     <div class="btnrow" style="margin-bottom:8px"><button class="btn ghost sm" id="sup_all">Select all</button><button class="btn ghost sm" id="sup_none">Clear</button></div>
     <div id="sup_list" style="max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 10px"></div>
@@ -1540,7 +1554,7 @@ function openSupplierExportModal(){
     const ql=(q||"").trim().toLowerCase();
     const filtered=suppliers.filter(s=>!ql||s.toLowerCase().includes(ql));
     $("sup_list").innerHTML=filtered.map(s=>{
-      const count=DB.pos.filter(p=>(p.supplier||"").trim()===s).length;
+      const count=DB.pos.filter(p=>poSuppliers(p).includes(s)).length;
       return `<label style="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer">
         <input type="checkbox" class="sup_cb" value="${esc(s)}" ${supSelected.has(s)?'checked':''}>
         <span style="flex:1">${esc(s)}</span><span style="color:var(--muted);font-size:.8rem">${count} PO${count===1?'':'s'}</span></label>`;
@@ -1562,7 +1576,7 @@ function openSupplierExportModal(){
   $("sup_dl").addEventListener("click",()=>{
     if(!supSelected.size){toast("Select at least one supplier");return;}
     const chosen=[...supSelected];
-    const list=DB.pos.filter(p=>chosen.includes((p.supplier||"").trim()));
+    const list=DB.pos.filter(p=>poSuppliers(p).some(s=>chosen.includes(s)));
     closeModal();
     printDoc(docHTML_SupplierReport(chosen,list));
   });
@@ -1574,41 +1588,35 @@ function poForm(){
       <div class="card pad stick">
         <h3>${isEdit?"Edit purchase order":"Create purchase order"}</h3><div class="sub">Stock increases only when you mark the order received.</div>
         ${isEdit?`<div class="mb"><span class="lab" style="color:var(--muted)">PO No.</span><div style="font-weight:700;font-size:.9rem;padding:6px 0">${esc(draft.no)}</div></div>`:""}
-        <div class="row2 mb"><div><span class="lab">Date</span><input type="date" id="d_date" value="${draft.date}"></div>
-          <div><span class="lab">Supplier</span><input id="d_sup" value="${esc(draft.supplier)}"></div></div>
+        <div class="mb"><span class="lab">Date</span><input type="date" id="d_date" value="${draft.date}"></div>
         <div class="mb"><span class="lab">Note / delivery terms <small>(optional)</small></span><textarea id="d_note">${esc(draft.note)}</textarea></div>
         ${sigBlock()}
         <div class="btnrow"><button class="btn" id="d_save">${isEdit?"Update purchase order":"Save purchase order"}</button><button class="btn ghost" id="d_cancel">Cancel</button></div>
       </div>
       <div class="card pad">
-        <h3>Items to order</h3><div class="sub">Items: <b id="itemsTotal">${ngn.format(0)}</b> · Logistics: <b id="logTotal">${ngn.format(0)}</b> · PO total: <b id="docTotal">${ngn.format(0)}</b></div>
+        <h3>Items to order</h3><div class="sub">Choose a supplier for each item. One order can have several suppliers.<br>PO total: <b id="docTotal">${ngn.format(0)}</b><div id="supTotals"></div></div>
         ${DB.bosPackages.length?`<div class="mb" style="display:flex;gap:8px;align-items:flex-end">
           <div style="flex:1"><span class="lab">Add from BOS package</span><select id="pkgPick"><option value="">— select package —</option>${DB.bosPackages.map(p=>`<option value="${p.id}">${esc(p.name)} · ${ngn.format(packageCost(p))}</option>`).join("")}</select></div>
           <button class="btn ghost sm" id="pkgAdd" style="height:36px">+ Add</button>
         </div>`:''}
         ${lineEditor("po")}
-        <h3 style="margin-top:22px">Logistics</h3><div class="sub">Transport, haulage, loading, clearing and other delivery costs. Added to the PO total — not to stock item costs.</div>
-        <div class="linehead cols-log"><span>Description</span><span>Amount (₦)</span><span></span></div>
-        <div id="logRows"></div>
-        <button class="btn ghost sm" id="addLog" style="width:100%;border-style:dashed;margin-top:3px">+ Add logistics</button>
+        ${(draft.logistics||[]).length?`<div class="sub" id="oldLog" style="margin:16px 0 0">This PO total includes ${ngn.format(logisticsTotal(draft.logistics))} of logistics recorded earlier. <button class="btn ghost sm" id="oldLogDel">Remove it</button></div>`:""}
       </div>
     </div>`;
-  renderLines("po"); renderLogistics(); wireSig();
-  $("addLog").addEventListener("click",()=>{
-    draft.logistics.push({desc:"",amount:0}); renderLogistics();
-    const r=$("logRows").querySelectorAll('[data-lf="desc"]'); if(r.length)r[r.length-1].focus();
-  });
+  renderLines("po"); wireSig();
+  if($("oldLogDel")) $("oldLogDel").addEventListener("click",()=>{draft.logistics=[];$("oldLog").remove();updateDocTotal("po");});
+  const lastSup=()=>draft.lines.length?draft.lines[draft.lines.length-1].supplier||"":"";
   $("d_date").addEventListener("input",e=>draft.date=e.target.value);
-  $("d_sup").addEventListener("input",e=>draft.supplier=e.target.value);
   $("d_note").addEventListener("input",e=>draft.note=e.target.value);
-  $("addLine").addEventListener("click",()=>{draft.lines.push({itemId:"",qty:1,cost:0});renderLines("po");});
+  $("addLine").addEventListener("click",()=>{draft.lines.push({itemId:"",supplier:lastSup(),qty:1,cost:0});renderLines("po");});
   if($("pkgAdd")) $("pkgAdd").addEventListener("click",()=>{
     const pid=$("pkgPick").value; if(!pid)return;
     const pkg=DB.bosPackages.find(p=>p.id===pid); if(!pkg)return;
-    draft.lines=draft.lines.filter(l=>l.itemId||l.packageId);
-    const existing=draft.lines.find(l=>l.packageId===pid);
+    const sup=lastSup();
+    draft.lines=draft.lines.filter(l=>l.itemId||l.packageId||(l.newName||"").trim());
+    const existing=draft.lines.find(l=>l.packageId===pid&&(l.supplier||"")===sup);
     if(existing) existing.qty=(existing.qty||0)+1;
-    else draft.lines.push({packageId:pid, qty:1, cost:0});
+    else draft.lines.push({packageId:pid, supplier:sup, qty:1, cost:0});
     renderLines("po");
     toast(`${pkg.name} added as one package line`);
     $("pkgPick").value="";
@@ -1617,12 +1625,16 @@ function poForm(){
   $("d_save").addEventListener("click",async()=>{
     const lines=draft.lines.filter(l=>(l.itemId||l.packageId||(l.newName||"").trim())&&(l.qty||0)>0);
     if(!lines.length){toast("Add at least one item line");return;}
-    if(!draft.supplier.trim()){toast("Enter the supplier");return;}
+    const noSup=lines.find(l=>!(l.supplier||"").trim());
+    if(noSup){
+      const it=itemById(noSup.itemId), pkg=pkgById(noSup.packageId);
+      toast("Enter the supplier for "+(it?it.name:pkg?pkg.name:noSup.newName||"this item"));
+      const el=$("lineRows").querySelector(`[data-f="supplier"][data-i="${draft.lines.indexOf(noSup)}"]`); if(el)el.focus(); return;
+    }
     if(!draft.approvedBy.trim()){toast("Approver name is required");return;}
     if(!(await createMissingPOItems(lines))) return;
     draft.lines=lines;
-    draft.logistics=(draft.logistics||[]).filter(x=>(x.desc||"").trim()||(Number(x.amount)||0)>0)
-      .map(x=>({desc:(x.desc||"").trim()||"Logistics",amount:Number(x.amount)||0}));
+    lines.forEach(l=>l.supplier=tidySup(l));
     if(isEdit){
       const ok=await updatePODB(draft);
       if(ok){toast(draft.no+" updated"); draft=null; viewPO();}
@@ -1631,24 +1643,6 @@ function poForm(){
       if(no){toast("Purchase order "+no+" saved"); draft=null; viewPO();}
     }
   });
-}
-function renderLogistics(){
-  const c=$("logRows"); if(!c)return; c.innerHTML="";
-  draft.logistics.forEach((x,idx)=>{
-    const r=document.createElement("div"); r.className="lineitem cols-log";
-    r.innerHTML=`<input data-i="${idx}" data-lf="desc" value="${esc(x.desc||"")}" placeholder="e.g. Haulage from Lagos to site">
-      <input class="num" type="text" inputmode="numeric" data-i="${idx}" data-lf="amount" value="${x.amount?Number(x.amount).toLocaleString('en-US'):""}" placeholder="0">
-      <button class="delbtn" data-dellog="${idx}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>`;
-    c.appendChild(r);
-  });
-  c.querySelectorAll("input").forEach(el=>el.addEventListener("input",e=>{
-    const i=+e.target.dataset.i;
-    if(e.target.dataset.lf==="amount"){fmtCommasEl(e.target);draft.logistics[i].amount=parseFloat(e.target.value.replace(/,/g,""))||0;}
-    else draft.logistics[i].desc=e.target.value;
-    updateDocTotal("po");
-  }));
-  c.querySelectorAll("[data-dellog]").forEach(b=>b.addEventListener("click",()=>{draft.logistics.splice(+b.dataset.dellog,1);renderLogistics();}));
-  updateDocTotal("po");
 }
 async function receivePO(id){
   const p=DB.pos.find(x=>x.id===id); if(!p||p.status==="received")return;
@@ -2228,8 +2222,7 @@ function signBlock(d,roleLabel){
         <div class="ln">${esc(d.approvedBy||"—")}<div class="rl">${d.approverTitle?esc(d.approverTitle)+" · ":""}${CO.name}</div></div>
       </div></div>`;
 }
-function poLineRows(p){
-  let sn=0;
+function poLineRows(p,sn=0){
   return p.lines.map(l=>{
     sn++;
     if(l.packageId){
@@ -2263,11 +2256,16 @@ function poLogisticsRows(p){
 function docHTML_PO(p){
   if(!p)return "";
   const total=poValue(p);
-  const rows=poLineRows(p)+poLogisticsRows(p);
+  const names=poSuppliers(p); let sn=0;
+  const rows=(names.length<2?poLineRows(p):names.map(n=>{
+    const part=poPart(p,n), from=sn; sn+=part.lines.length;
+    return `<tr><td></td><td class="l" colspan="5" style="font-weight:800;padding-top:12px;color:#0071b3">${esc(n||"(No supplier)")}</td></tr>`+poLineRows(part,from)+
+      `<tr><td></td><td class="l" colspan="4" style="font-weight:800">Subtotal, ${esc(n||"(No supplier)")}</td><td style="font-weight:800">${ngn.format(poItemsValue(part))}</td></tr>`;
+  }).join(""))+poLogisticsRows(p);
   return `<div class="docwrap">
     ${docHead("PURCHASE ORDER",`<b>PO No:</b> ${esc(p.no)}<br><b>Date:</b> ${fmtDate(p.date)}${p.receivedDate?`<br><b>Received:</b> ${fmtDate(p.receivedDate)}`:""}<br><b>Status:</b> ${p.status==="received"?"Received into stock":"Awaiting delivery"}`)}
     <div class="doc-parties">
-      <div class="doc-party"><div class="h">Supplier</div><div class="v">${esc(p.supplier||"—")}</div></div>
+      <div class="doc-party"><div class="h">${names.length>1?"Suppliers":"Supplier"}</div><div class="v">${names.map(n=>esc(n||"—")).join("<br>")}</div></div>
       <div class="doc-party"><div class="h">Deliver to</div><div class="v">${CO.name}</div><div class="s">${CO.addr}</div></div>
     </div>
     <table class="doc"><colgroup><col style="width:30px"><col><col style="width:56px"><col style="width:56px"><col style="width:104px"><col style="width:110px"></colgroup>
@@ -2278,7 +2276,7 @@ function docHTML_PO(p){
 }
 function docHTML_SupplierReport(suppliers,list){
   const bySupplier={};
-  list.forEach(p=>{ const s=(p.supplier||"").trim()||"(No supplier)"; (bySupplier[s]=bySupplier[s]||[]).push(p); });
+  list.forEach(p=>poSuppliers(p).forEach(s=>{ if(suppliers.includes(s)) (bySupplier[s]=bySupplier[s]||[]).push(poPart(p,s)); }));
   const names=Object.keys(bySupplier).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
   let grand=0;
   const sections=names.map(name=>{
@@ -2294,7 +2292,7 @@ function docHTML_SupplierReport(suppliers,list){
         </div>
         <table class="doc"><colgroup><col style="width:30px"><col><col style="width:56px"><col style="width:56px"><col style="width:104px"><col style="width:110px"></colgroup>
           <thead><tr><th class="c">S/N</th><th class="l">Item</th><th class="c">Unit</th><th>Qty</th><th>Unit Cost</th><th>Amount</th></tr></thead>
-          <tbody>${rows}<tr class="tot"><td></td><td class="l" style="color:#fff">PO TOTAL</td><td></td><td></td><td></td><td>${ngn.format(poValue(p))}</td></tr></tbody></table>
+          <tbody>${rows}<tr class="tot"><td></td><td class="l" style="color:#fff">${p.part?"TOTAL FROM THIS SUPPLIER":"PO TOTAL"}</td><td></td><td></td><td></td><td>${ngn.format(poValue(p))}</td></tr></tbody></table>
       </div>`;
     }).join("");
     return `<div class="rep-h">${esc(name)} <span style="font-weight:500">(${pos.length} PO${pos.length===1?'':'s'})</span></div>
