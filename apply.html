@@ -88,6 +88,7 @@ function ask(q,i){
   switch(q.type){
     case "long": return field(id,L,`<textarea id="${id}" name="${id}" maxlength="3000"></textarea>`,q.required);
     case "number": return field(id,L,text(id,'inputmode="decimal"'),q.required);
+    case "link": return field(id,L,`<input type="text" id="${id}" name="${id}" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="1000" placeholder="https://">`,q.required);
     case "yesno": return field(id,L,radios(["Yes","No"],"radio"),q.required,1);
     case "one": return field(id,L,o.length>6?choose(id,o):radios(o,"radio"),q.required,o.length<=6);
     case "many": return field(id,L+" <small>(choose all that apply)</small>",radios(o,"checkbox"),q.required,1);
@@ -129,6 +130,8 @@ function show(){
   f.oninput=e=>{ const w=e.target.closest(".q"); if(w&&w.id!=="w_cv") err(w.id.slice(2),""); if(!preview) put(sessionStorage,DRAFT,[...new FormData(f)].filter(x=>typeof x[1]==="string")); };
   f.onsubmit=e=>{ e.preventDefault(); send(f); };
 }
+// Sharing from an app often copies some words with the link: keep only the link
+const linkIn=s=>{ const m=s.match(/https?:\/\/[^\s\/]+\.[^\s]+/i); if(m) return m[0].length<=500?m[0]:""; return /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(s)&&s.length<=490?"https://"+s:""; };
 async function send(f){
   const D=new FormData(f), p={answers:{}}, bad=[]; $("top").textContent="";
   const need=(id,m)=>{ err(id,m); if(m) bad.push(id); };
@@ -142,7 +145,7 @@ async function send(f){
   job.questions.forEach((q,i)=>{ const id="a"+i, o=q.options||[]; let v, m="";
     if(q.type==="many"){ v=D.getAll(id); if(q.required&&!v.length) m="Choose at least one."; }
     else if(q.type==="rating"){ v={}; o.forEach((x,k)=>{ const g=D.get(id+"_"+k); if(g) v[x]=g; }); if(q.required&&Object.keys(v).length<o.length) m="Choose a level on every line."; }
-    else { v=String(D.get(id)||"").trim(); if(q.type==="number"){ v=v.replace(/,/g,""); if(v&&!/^\d{1,12}(\.\d{1,2})?$/.test(v)) m="Enter a number."; } if(!m&&q.required&&!v) m=q.type==="one"||q.type==="yesno"?"Choose one.":"Please answer this."; }
+    else { v=String(D.get(id)||"").trim(); if(q.type==="number"){ v=v.replace(/,/g,""); if(v&&!/^\d{1,12}(\.\d{1,2})?$/.test(v)) m="Enter a number."; } if(q.type==="link"&&v){ v=linkIn(v); if(!v) m="Paste the full link. In the app, open the video, tap Share, then Copy link."; } if(!m&&q.required&&!v) m=q.type==="one"||q.type==="yesno"?"Choose one.":"Please answer this."; }
     need(id,m); p.answers[q.id]=v; });
   if(job.cv_mode!=="none"){ need("cv",job.cv_mode==="required"&&!cv?"Attach your CV.":""); if(cv){ p.cv_ext=extOf(cv); p.cv_name=cv.name; } }
   if(bad.length){ $("top").textContent=bad.length===1?"One answer needs your attention.":bad.length+" answers need your attention."; const w=$("w_"+bad[0]); w.scrollIntoView({block:"center"}); const e=w.querySelector("input,select,textarea"); if(e) e.focus({preventScroll:true}); return; }

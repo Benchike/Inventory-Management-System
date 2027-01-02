@@ -7,7 +7,7 @@
 -- * Applicants have no account. They can only read open roles and send one application per role:
 --   the tables and the CVs stay closed to anyone without the Recruitment tool.
 -- * CVs are kept in a private Supabase Storage bucket (job-cvs), not in the database.
--- * The first run adds the Solar Engineer role, open for applications.
+-- * Adds the Solar Engineer and Social Media Sales Executive roles, open for applications.
 -- ============================================================
 do $$ begin
   if to_regprocedure('public.has_tool(text)') is null or to_regprocedure('public.my_display_name()') is null then
@@ -22,7 +22,7 @@ do $$ begin
 end $$;
 
 -- Extra questions on a form: [{id, type, label, required, options}]
--- type: text | long | number | yesno | one (choose one) | many (choose any) | rating (rate yourself on each option)
+-- type: text | long | number | link | yesno | one (choose one) | many (choose any) | rating (rate yourself on each option)
 create or replace function public.job_questions_ok(q jsonb)
 returns boolean language sql immutable as $$
   select case when jsonb_typeof(q) is distinct from 'array' then false
@@ -30,7 +30,7 @@ returns boolean language sql immutable as $$
      and (select count(distinct x ->> 'id') from jsonb_array_elements(q) x) = jsonb_array_length(q)
      and not exists (select 1 from jsonb_array_elements(q) x where
            coalesce(x ->> 'id', '') = '' or trim(coalesce(x ->> 'label', '')) = '' or length(x ->> 'label') > 300
-        or coalesce(x ->> 'type', '') not in ('text','long','number','yesno','one','many','rating')
+        or coalesce(x ->> 'type', '') not in ('text','long','number','link','yesno','one','many','rating')
         or case when x ->> 'type' in ('one','many','rating')
              then jsonb_typeof(x -> 'options') is distinct from 'array' or jsonb_array_length(x -> 'options') not between 1 and 20 else false end) end;
 $$;
@@ -130,7 +130,7 @@ create policy job_interviews_read       on public.job_interviews      for select
 create or replace function public.job_role_stamp() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if tg_op = 'INSERT' then new.created_by := public.my_display_name(); new.created_at := now();
+  if tg_op = 'INSERT' then new.created_by := public.my_display_name(); new.created_at := clock_timestamp();
   else new.created_by := old.created_by; new.created_at := old.created_at; end if;
   new.updated_by := public.my_display_name(); new.updated_at := now();
   return new;
@@ -207,8 +207,9 @@ begin
       if coalesce((q ->> 'required')::boolean, false) and coalesce(jsonb_array_length(a), 0) < jsonb_array_length(opts) then a := null; end if;
     else
       v := trim(coalesce(a #>> '{}', ''));
-      if length(v) > (case when q ->> 'type' = 'long' then 3000 else 300 end) then raise exception 'This answer is too long: %', q ->> 'label'; end if;
+      if length(v) > (case q ->> 'type' when 'long' then 3000 when 'link' then 500 else 300 end) then raise exception 'This answer is too long: %', q ->> 'label'; end if;
       if v <> '' and q ->> 'type' = 'number' and v !~ '^\d{1,12}(\.\d{1,2})?$' then raise exception 'Enter a number for: %', q ->> 'label'; end if;
+      if v <> '' and q ->> 'type' = 'link' and v !~* '^https?://[^\s/]+\.[^\s]+$' then raise exception 'Paste a full link for: %', q ->> 'label'; end if;
       if v <> '' and ((q ->> 'type' = 'yesno' and v not in ('Yes','No')) or (q ->> 'type' = 'one' and not opts ? v)) then
         raise exception 'This form was updated. Reload the page and check your answers.'; end if;
       a := case when v = '' then null else to_jsonb(v) end;
@@ -331,7 +332,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- ---------- 7) The first role ----------
+-- ---------- 7) The first roles ----------
 insert into public.job_roles (slug, title, status, engagement, compensation, pay_note, overview, responsibilities, requirements, questions)
 select 'solar-engineer', 'Solar Engineer', 'Open', 'Full-time, on-site', '₦400,000–₦500,000', 'Based on experience and skill level',
   'Lead solar installations and coordinate the engineering installers and logistics teams to deliver safe, high-quality projects on schedule.',
@@ -354,6 +355,35 @@ select 'solar-engineer', 'Solar Engineer', 'Open', 'Full-time, on-site', '₦400
     {"id":"start","type":"one","required":true,"label":"How soon can you start?","options":["Immediately","Within 2 weeks","Within 1 month","More than 1 month"]}
   ]$q$::jsonb
 where not exists (select 1 from public.job_roles);
+
+-- Second role: added once, and only if it is not there yet
+insert into public.job_roles (slug, title, status, engagement, compensation, overview, responsibilities, requirements, cv_mode, questions)
+select 'social-media-sales-executive', 'Social Media Sales Executive', 'Open', 'Part-time, hybrid', '₦200,000 + commission',
+  'Generate and convert sales leads through engaging content, digital campaigns and direct interaction with prospective customers.',
+  array['Create engaging social media content, including short videos, visuals and captions.',
+        'Manage company pages, content calendars and digital marketing campaigns.',
+        'Generate and follow up leads through social media, WhatsApp and online enquiries.',
+        'Explain products clearly, qualify prospects and support conversion to sales.',
+        'Work with the sales team on offers, customer stories and campaign messaging.',
+        'Report on content performance, leads, enquiries and sales conversions.'],
+  array['Proven experience in digital marketing and content creation is required.',
+        'Ability to shoot/edit short-form video, write copy and create visual content.',
+        'Experience with lead generation, social media ads and online selling.',
+        'Good communication, follow-up and customer engagement skills.',
+        'Experience in solar sales is a plus.'],
+  'none', $q$[
+    {"id":"video1","type":"link","required":true,"label":"Link to the best video you have made for social media"},
+    {"id":"video2","type":"link","required":true,"label":"Link to a second video you made"},
+    {"id":"video3","type":"link","required":true,"label":"Link to a third video you made"},
+    {"id":"part","type":"long","required":true,"label":"For your best video, what did you do yourself, and what result did it bring (views, enquiries or sales)?"},
+    {"id":"platforms","type":"many","required":true,"label":"Which of these have you managed for a business?","options":["Instagram","TikTok","Facebook","YouTube","LinkedIn","X","WhatsApp Business","None yet"]},
+    {"id":"solar","type":"one","required":true,"label":"Have you sold solar products before?","options":["Yes, for 1 year or more","Yes, for less than 1 year","No, but I have sold other products","No, I am new to sales"]},
+    {"id":"skills","type":"rating","required":true,"label":"Rate your skill level","options":["Shooting and editing short videos","Writing captions and sales messages","Designing graphics","Running paid ads","Following up leads"]},
+    {"id":"reply","type":"long","required":true,"label":"A customer writes on WhatsApp: \"Your solar price is too high. I have seen a cheaper one.\" Write the reply you would send."},
+    {"id":"hours","type":"one","required":true,"label":"This is a part-time role. How many hours a week can you give it?","options":["Below 10","10 to 20","21 to 30","More than 30"]},
+    {"id":"start","type":"one","required":true,"label":"How soon can you start?","options":["Immediately","Within 2 weeks","Within 1 month","More than 1 month"]}
+  ]$q$::jsonb
+where not exists (select 1 from public.job_roles where slug = 'social-media-sales-executive');
 
 -- Check: the open roles and who can see applications
 select 'Role: ' || title as item, status as detail from public.job_roles

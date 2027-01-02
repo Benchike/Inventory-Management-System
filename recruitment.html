@@ -33,7 +33,7 @@ td .links{gap:8px}td .links .btn{min-height:38px}
 const COLS="id,ref,role_id,stage,score,full_name,email,phone,location,qualification,course,school,years,current_job,cv_path,cv_name,cv_at,created_at";
 const STAGES=["New","Shortlisted","Interview","Offer","Hired","Not selected"], IVS=["Booked","Done","Did not attend","Cancelled"], MODES=["In person","Video call","Phone call"];
 const QUALS=["Secondary school certificate","Trade or technical certificate","ND / NCE","HND","Bachelor's degree","Master's degree or higher"];   // lowest to highest, same list as apply.html
-const QTYPES=[["text","Short answer"],["long","Long answer"],["number","Number"],["yesno","Yes or No"],["one","Choose one"],["many","Choose any"],["rating","Rate your skill (None to Expert)"]];
+const QTYPES=[["text","Short answer"],["long","Long answer"],["number","Number"],["link","Link (video, page or portfolio)"],["yesno","Yes or No"],["one","Choose one"],["many","Choose any"],["rating","Rate your skill (None to Expert)"]];
 const hasOpts=t=>["one","many","rating"].includes(t), SCORE=["Not rated","1 out of 5","2 out of 5","3 out of 5","4 out of 5","5 out of 5"];
 let roles=[], apps=[], ivs=[], tab="apps", F={find:"",role:"",stage:"",qual:"",years:"",sort:"new"};
 
@@ -139,7 +139,7 @@ async function view(id){
   async function loadMore(){
     const [x,g]=await Promise.all([SB.from("job_applications").select("answers").eq("id",id).single(),SB.from("job_application_log").select("id,at,by_name,kind,body").eq("application_id",id).order("id",{ascending:false})]);
     if(!$("vAns")||$("vAns").dataset.id!==id) return;
-    $("vAns").innerHTML=x.error?'<dd class="err">The answers could not be loaded. Close this and open it again.</dd>':(x.data.answers||[]).filter(q=>q.a!=null).map(q=>`<div><dt>${esc(q.label)}</dt><dd>${esc(Array.isArray(q.a)&&q.type==="many"?q.a.join(", "):answer(q))}</dd></div>`).join("")||"<dd>This form had no extra questions.</dd>";
+    $("vAns").innerHTML=x.error?'<dd class="err">The answers could not be loaded. Close this and open it again.</dd>':(x.data.answers||[]).filter(q=>q.a!=null).map(q=>`<div><dt>${esc(q.label)}</dt><dd>${q.type==="link"&&/^https?:\/\//i.test(q.a)?`<a href="${esc(q.a)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere;color:inherit">${esc(q.a)}</a>`:esc(Array.isArray(q.a)&&q.type==="many"?q.a.join(", "):answer(q))}</dd></div>`).join("")||"<dd>This form had no extra questions.</dd>";
     $("vLog").innerHTML=g.error?'<p class="err">The notes could not be loaded.</p>':(g.data||[]).map(n=>`<div class="${n.kind}"><p>${esc(n.body)}</p><small>${esc(n.by_name)}, ${dayTime(n.at)}</small></div>`).join("");
   }
   $("vAns").dataset.id=id; loadMore();
