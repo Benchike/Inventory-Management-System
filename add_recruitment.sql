@@ -7,7 +7,7 @@
 -- * Applicants have no account. They can only read open roles and send one application per role:
 --   the tables and the CVs stay closed to anyone without the Recruitment tool.
 -- * CVs are kept in a private Supabase Storage bucket (job-cvs), not in the database.
--- * Adds the Solar Engineer and Social Media Sales Executive roles, open for applications.
+-- * Adds the Solar Engineer, Social Media Sales Executive and Sales Manager roles, open for applications.
 -- ============================================================
 do $$ begin
   if to_regprocedure('public.has_tool(text)') is null or to_regprocedure('public.my_display_name()') is null then
@@ -384,6 +384,31 @@ select 'social-media-sales-executive', 'Social Media Sales Executive', 'Open', '
     {"id":"start","type":"one","required":true,"label":"How soon can you start?","options":["Immediately","Within 2 weeks","Within 1 month","More than 1 month"]}
   ]$q$::jsonb
 where not exists (select 1 from public.job_roles where slug = 'social-media-sales-executive');
+
+-- Third role: added once, and only if it is not there yet
+insert into public.job_roles (slug, title, status, engagement, compensation, overview, responsibilities, requirements, questions)
+select 'sales-manager', 'Sales Manager', 'Open', 'Full-time, on-site in Lagos', '₦500,000 a month',
+  'Kiru Energy is seeking an experienced, results-driven Sales Manager to lead field sales operations, grow customer acquisition, and expand our solar energy business across commercial markets in Lagos.',
+  array['Recruit, train, supervise, and manage field sales executives.',
+        'Develop and execute sales plans to achieve revenue and acquisition targets.',
+        'Expand customer reach across commercial markets and new locations.',
+        'Build relationships with market associations and business partners.',
+        'Monitor team KPIs, sales pipelines, collections, and CRM reporting.'],
+  array['Proven sales management experience with a strong record of meeting targets.',
+        'Experience recruiting and leading field sales teams.',
+        'Strong communication, negotiation, coaching, and leadership skills.',
+        'Solar/renewable energy industry experience and technical knowledge are added advantages.'],
+  $q$[
+    {"id":"team","type":"one","required":true,"label":"What is the largest field sales team you have managed?","options":["I have not managed a team","1 to 5 people","6 to 15 people","More than 15 people"]},
+    {"id":"hired","type":"one","required":true,"label":"How many salespeople have you recruited and trained yourself?","options":["None yet","1 to 5","6 to 15","More than 15"]},
+    {"id":"result","type":"long","required":true,"label":"Tell us about your best sales result as a manager: the target, what your team achieved, and how you did it."},
+    {"id":"markets","type":"many","required":true,"label":"Which of these have you sold to?","options":["Market traders and shop owners","Market associations","Offices and companies","Homes and estates","None of these yet"]},
+    {"id":"solar","type":"one","required":true,"label":"Have you worked in solar or renewable energy before?","options":["Yes, for 1 year or more","Yes, for less than 1 year","No"]},
+    {"id":"skills","type":"rating","required":true,"label":"Rate your skill level","options":["Recruiting and training salespeople","Planning sales and setting targets","Negotiating and closing sales","Collecting payments","CRM and sales reports","Solar product knowledge"]},
+    {"id":"plan","type":"long","required":true,"label":"Halfway through the month, your team has reached only 30% of its target. What would you do in the next two weeks?"},
+    {"id":"start","type":"one","required":true,"label":"How soon can you start?","options":["Immediately","Within 2 weeks","Within 1 month","More than 1 month"]}
+  ]$q$::jsonb
+where not exists (select 1 from public.job_roles where slug = 'sales-manager');
 
 -- Check: the open roles and who can see applications
 select 'Role: ' || title as item, status as detail from public.job_roles
